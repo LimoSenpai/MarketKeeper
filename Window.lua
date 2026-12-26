@@ -739,7 +739,7 @@ function ns.AddDockButton()
 	front:SetAllPoints()
 	local icon = front:CreateTexture(nil, "ARTWORK")
 	icon:SetTexture("Interface\\AddOns\\MarketKeeper\\icon.tga")
-	icon:SetTexCoord(0.1, 0.9, 0.1, 0.9) -- Without its own frame, as there is one around it
+	icon:SetTexCoord(0.12, 0.88, 0.12, 0.88) -- Without its own frame, as there is one around it
 	icon:SetPoint("TOPLEFT", 1, -1)
 	icon:SetPoint("BOTTOMRIGHT", -1, 1)
 	local hover = dockButton:CreateTexture(nil, "HIGHLIGHT")
