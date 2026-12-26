@@ -5,7 +5,7 @@ Shares Blizzard Auction House favorites across characters using account-wide sav
 ## Use
 
 - `/marketkeeper` or the minimap button opens the window. Doing it again, or Escape, closes it.
-- The button at the edge of the Auction House opens a narrow list docked beside it.
+- The star tab at the edge of the Auction House opens a narrow list docked beside it.
 - Turn on **Sync favorites** to apply shared favorites when the Auction House opens.
 - **Sync now** applies the shared list immediately while the Auction House is open.
 - Click an item to see it at the side. **Remove everywhere** marks it for removal on all synced characters.

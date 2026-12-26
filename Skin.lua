@@ -12,7 +12,7 @@ local TITLE_HEIGHT = 25
 
 local S -- EUI's functions, once it hands them to us
 local painters = {} -- Run now, and again when the accent changes
-local parts = { text = {}, buttons = {}, panes = {}, windows = {}, scrollBars = {}, searches = {}, boxes = {} }
+local parts = { text = {}, buttons = {}, panes = {}, windows = {}, scrollBars = {}, searches = {} }
 local paint = {}
 
 function ns.Accent()
@@ -123,10 +123,6 @@ function paint.searches(search)
 	if search.searchIcon then
 		search.searchIcon:SetAlpha(1) -- Hidden along with the art of the box
 	end
-end
-
-function paint.boxes(box)
-	S.Panel(box, { inset = true })
 end
 
 -- The windows hand their parts over with this, before or after EUI is ready.

@@ -4,7 +4,8 @@
 local _, ns = ...
 
 local GAP = 3
-local BUTTON_TOP = 30 -- How far below the top of the Auction House the button starts
+local TAB_GAP = -1 -- The button is a tab that sticks to the edge
+local TAB_TOP = 52 -- How far below the top of the Auction House the first tab is
 local MIN_SIZE = 8 -- Smaller frames only hold others
 local DEPTH = 3 -- How deep other addons nest their tabs in the Auction House
 
@@ -87,7 +88,7 @@ end
 
 local function IsFree(blockers, left, top, width, height)
 	for _, rect in ipairs(blockers) do
-		if left < rect.right and left + width > rect.left and top > rect.bottom and top - height < rect.top then
+		if left < rect.right - 2 and left + width > rect.left and top > rect.bottom and top - height < rect.top then
 			return false
 		end
 	end
@@ -95,10 +96,10 @@ local function IsFree(blockers, left, top, width, height)
 end
 
 -- The free spot closest to the Auction House, and the highest one there
-local function FindSpot(blockers, house, width, height, firstTop, screenRight)
-	local lefts, tops = { house.right + GAP }, { firstTop }
+local function FindSpot(blockers, house, gap, width, height, firstTop, screenRight)
+	local lefts, tops = { house.right + gap }, { firstTop }
 	for _, rect in ipairs(blockers) do
-		table.insert(lefts, rect.right + GAP)
+		table.insert(lefts, rect.right + gap)
 		table.insert(tops, rect.bottom - GAP)
 	end
 	table.sort(lefts)
@@ -106,7 +107,7 @@ local function FindSpot(blockers, house, width, height, firstTop, screenRight)
 		return a > b
 	end)
 	for _, left in ipairs(lefts) do
-		if left > house.right and left + width <= screenRight then
+		if left >= house.right + gap and left + width <= screenRight then
 			for _, top in ipairs(tops) do
 				-- Half a pixel of rounding is fine
 				if top <= firstTop and top - height >= house.bottom - 0.5 and IsFree(blockers, left, top, width, height) then
@@ -144,7 +145,7 @@ function ns.PlaceAtAuctionHouse(button, window)
 	if window then
 		local scale = window:GetEffectiveScale()
 		local width, height = window:GetWidth() * scale, window:GetHeight() * scale
-		local left = FindSpot(blockers, house, width, height, house.top, screenRight)
+		local left = FindSpot(blockers, house, GAP, width, height, house.top, screenRight)
 		if not left then
 			-- No room at the right: at the left, or else over what is there
 			left = house.left - GAP - width
@@ -158,8 +159,8 @@ function ns.PlaceAtAuctionHouse(button, window)
 	end
 
 	local scale = button:GetEffectiveScale()
-	local size = button:GetWidth() * scale
-	local first = house.top - BUTTON_TOP * scale
-	local left, top = FindSpot(blockers, house, size, size, first, screenRight)
-	Place(button, house, left or house.right + GAP, top or first)
+	local width, height = button:GetWidth() * scale, button:GetHeight() * scale
+	local first = house.top - TAB_TOP * scale
+	local left, top = FindSpot(blockers, house, TAB_GAP * scale, width, height, first, screenRight)
+	Place(button, house, left or house.right + TAB_GAP * scale, top or first)
 end
