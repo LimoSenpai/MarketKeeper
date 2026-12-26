@@ -1,16 +1,16 @@
-# Warband Auction Favorites
+# MarketKeeper
 
 Shares Blizzard Auction House favorites across characters using account-wide saved variables. The addon uses Blizzard's `C_AuctionHouse` favorite API and does not change Auctionator or any other addon.
 
 ## Use
 
-- `/waf` opens the small options panel.
+- `/marketkeeper` opens the small options panel.
 - Enable syncing to apply shared favorites when the Auction House opens.
 - **Sync now** applies the shared list immediately while the Auction House is open.
 - The panel lists shared items by name; **Remove** marks that item for global removal.
 - **Capture visible** remembers favorited items in the currently displayed Auction House results.
 - **Purge shared favorites** asks for confirmation, then marks every tracked shared favorite for removal on synced characters.
-- Use `/waf sync` or `/waf capture` for the same actions from chat.
+- Use `/marketkeeper sync` or `/marketkeeper capture` for the same actions from chat. The old `/waf` still works.
 
 Sync is additive: it applies shared favorites without removing other existing favorites. Un-favoriting a shared item while syncing is enabled records a global removal, which is applied to other characters the next time they open the Auction House.
 

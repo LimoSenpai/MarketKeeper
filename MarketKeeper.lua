@@ -19,10 +19,10 @@ local requestedItemData = {}
 local RefreshFavoriteList
 
 local WHITE_TEXTURE = "Interface\\Buttons\\WHITE8X8"
-local ROUNDED_FILL_TEXTURE = "Interface\\AddOns\\WarbandAuctionFavorites\\rounded_fill.tga"
-local ROUNDED_BORDER_TEXTURE = "Interface\\AddOns\\WarbandAuctionFavorites\\rounded_border.tga"
-local ROUNDED_BUTTON_FILL_TEXTURE = "Interface\\AddOns\\WarbandAuctionFavorites\\rounded_button_fill.tga"
-local ROUNDED_BUTTON_BORDER_TEXTURE = "Interface\\AddOns\\WarbandAuctionFavorites\\rounded_button_border.tga"
+local ROUNDED_FILL_TEXTURE = "Interface\\AddOns\\MarketKeeper\\rounded_fill.tga"
+local ROUNDED_BORDER_TEXTURE = "Interface\\AddOns\\MarketKeeper\\rounded_border.tga"
+local ROUNDED_BUTTON_FILL_TEXTURE = "Interface\\AddOns\\MarketKeeper\\rounded_button_fill.tga"
+local ROUNDED_BUTTON_BORDER_TEXTURE = "Interface\\AddOns\\MarketKeeper\\rounded_button_border.tga"
 local PANEL_BACKDROP = {
 	bgFile = WHITE_TEXTURE,
 	edgeFile = WHITE_TEXTURE,
@@ -31,7 +31,7 @@ local PANEL_BACKDROP = {
 }
 
 local function Print(message)
-	print("|cff40c7ebWarband Auction Favorites|r: " .. message)
+	print("|cff40c7ebMarketKeeper|r: " .. message)
 end
 
 local function StylePanel(frame, background, border)
@@ -262,7 +262,7 @@ end
 local function SyncWhenReady(attempt, isManual)
 	if not db.enabled then
 		if isManual then
-			Print("Syncing is turned off. Enable it in /waf first.")
+			Print("Syncing is turned off. Enable it in /marketkeeper first.")
 		end
 		return
 	end
@@ -487,7 +487,7 @@ local function CreateOptions()
 		return
 	end
 
-	local frame = CreateFrame("Frame", "WarbandAuctionFavoritesOptions", UIParent, "BackdropTemplate")
+	local frame = CreateFrame("Frame", "MarketKeeperOptions", UIParent, "BackdropTemplate")
 	frame:SetSize(430, 470)
 	frame:SetPoint("CENTER")
 	frame:SetFrameStrata("DIALOG")
@@ -507,7 +507,7 @@ local function CreateOptions()
 
 	local title = frame:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
 	title:SetPoint("CENTER", header, "CENTER", 0, 0)
-	title:SetText("Warband Auction Favorites")
+	title:SetText("MarketKeeper")
 	title:SetTextColor(0.94, 0.94, 0.94)
 
 	local closeButton = CreateFrame("Button", nil, frame)
@@ -619,7 +619,7 @@ local function CreateOptions()
 	captureButton:SetPoint("LEFT", syncButton, "RIGHT", 10, 0)
 
 	local purgeButton = CreateStyledButton(frame, "Purge shared favorites", 310, 28, function()
-		StaticPopup_Show("WARBANDAUCTIONFAVORITES_PURGE")
+		StaticPopup_Show("MARKETKEEPER_PURGE")
 	end, true)
 	purgeButton:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 55, 14)
 
@@ -632,7 +632,7 @@ local function CreateOptions()
 	frame:Hide()
 end
 
-StaticPopupDialogs.WARBANDAUCTIONFAVORITES_PURGE = {
+StaticPopupDialogs.MARKETKEEPER_PURGE = {
 	text = "Purge all tracked shared Auction House favorites?\n\nThey will be removed from synced characters the next time each character opens the Auction House. Favorites not yet captured by this addon are not included.",
 	button1 = YES,
 	button2 = NO,
@@ -652,8 +652,9 @@ local function ToggleOptions()
 	end
 end
 
-SLASH_WARBANDAUCTIONFAVORITES1 = "/waf"
-SlashCmdList.WARBANDAUCTIONFAVORITES = function(message)
+SLASH_MARKETKEEPER1 = "/marketkeeper"
+SLASH_MARKETKEEPER2 = "/waf"
+SlashCmdList.MARKETKEEPER = function(message)
 	if not db then
 		Print("Still initializing; try again in a moment.")
 		return
@@ -670,8 +671,8 @@ SlashCmdList.WARBANDAUCTIONFAVORITES = function(message)
 end
 
 local function InstallAuctionHouseHooks()
-	if AuctionHouseFrame and not AuctionHouseFrame.WarbandAuctionFavoritesHooked then
-		AuctionHouseFrame.WarbandAuctionFavoritesHooked = true
+	if AuctionHouseFrame and not AuctionHouseFrame.MarketKeeperHooked then
+		AuctionHouseFrame.MarketKeeperHooked = true
 		AuctionHouseFrame:HookScript("OnShow", function()
 			if db.enabled then
 				ScheduleSync()

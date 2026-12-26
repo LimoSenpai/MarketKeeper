@@ -1,11 +1,12 @@
 ## Interface: 120107
-## Title: Warband Auction Favorites
-## IconTexture: Interface\AddOns\WarbandAuctionFavorites\icon.tga
+## Title: MarketKeeper
+## IconTexture: Interface\AddOns\MarketKeeper\icon.tga
 ## Notes: Shares Blizzard Auction House favorites across characters on this WoW account.
 ## Author: Copilot
 ## Version: 1.0.0
 ## Category: LimoUI Suit
 ## Category-enUS: LimoUI Suit
+# The variable keeps its old name so that existing settings still load
 ## SavedVariables: WarbandAuctionFavoritesDB
 
-WarbandAuctionFavorites.lua
+MarketKeeper.lua
