@@ -490,18 +490,10 @@ end
 
 local function PlaceWide()
 	window:ClearAllPoints()
-	window.dockX, window.dockY = nil, nil
 	if ns.db.left and ns.db.top then
 		window:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", ns.db.left, ns.db.top)
 	else
 		window:SetPoint("CENTER")
-	end
-end
-
-local function PlaceAtAuctionHouse()
-	if dockButton and ns.IsAuctionHouseOpen() then
-		dockButton:SetChecked(ns.IsOpen() and isDocked)
-		ns.PlaceAtAuctionHouse(dockButton, ns.IsOpen() and isDocked and window or nil)
 	end
 end
 
@@ -525,7 +517,7 @@ local function Build()
 			PlaceWide()
 		end
 	end)
-	window:SetScript("OnHide", PlaceAtAuctionHouse)
+	window:SetScript("OnHide", ns.Undock)
 	ns.window = window
 
 	-- Tabs, with a line in the accent color under the open one
@@ -640,12 +632,13 @@ local function Open(docked)
 	Shape()
 	if docked then
 		tab = "favorites"
+		ns.Dock(window)
 	else
+		ns.Undock()
 		PlaceWide()
 	end
 	window.scroll:SetVerticalScroll(0)
 	window:Show()
-	PlaceAtAuctionHouse()
 	window:Raise()
 	ns.Refresh()
 end
@@ -726,26 +719,15 @@ end
 -------------------------------------------------------------------------------
 
 function ns.AddDockButton()
-	-- The game's own side tab, which other addons use there too
-	dockButton = CreateFrame("Frame", nil, AuctionHouseFrame, "LargeSideTabButtonTemplate")
-	dockButton.Icon:SetTexture(ns.MEDIA .. "star.png")
-	dockButton.Icon:SetSize(24, 24)
-	dockButton.tooltipText = "MarketKeeper"
-	dockButton:SetChecked(false)
-	dockButton:SetCustomOnMouseUpHandler(function(_, button, upInside)
-		if button == "LeftButton" and upInside then
-			ns.ToggleDocked()
-		end
-	end)
+	dockButton = ns.AddTab(ns.ToggleDocked)
 	Tooltip(dockButton, "MarketKeeper", "Shows your shared favorites beside the Auction House.")
-	dockButton:SetPoint("TOPLEFT", AuctionHouseFrame, "TOPRIGHT", -1, -52)
-	-- Other addons add their tabs after this one, and move them when they open a panel.
+	-- Other addons add their tabs after this one.
 	local wait = 0
 	dockButton:HookScript("OnUpdate", function(_, elapsed)
 		wait = wait - elapsed
 		if wait <= 0 then
 			wait = 0.25
-			PlaceAtAuctionHouse()
+			ns.PlaceTab()
 		end
 	end)
 	dockButton:SetShown(ns.db.dockButton)
