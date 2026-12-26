@@ -109,10 +109,10 @@ function ns.CreateMinimapButton()
 	background:SetSize(24, 24)
 	background:SetPoint("CENTER")
 
-	-- The star without the frame around it, which the round button would cut
+	-- The star of icon.tga in a picture without the frame. Cropping it here is not
+	-- enough, because EllesmereUI sets a crop of its own.
 	button.icon = button:CreateTexture(nil, "ARTWORK")
-	button.icon:SetTexture("Interface\\AddOns\\MarketKeeper\\icon.tga")
-	button.icon:SetTexCoord(0.12, 0.88, 0.12, 0.88)
+	button.icon:SetTexture(ns.MEDIA .. "minimap.tga")
 	button.icon:SetSize(18, 18)
 	button.icon:SetPoint("CENTER")
 
