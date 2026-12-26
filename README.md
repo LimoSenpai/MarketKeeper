@@ -1,0 +1,27 @@
+# Warband Auction Favorites
+
+Shares Blizzard Auction House favorites across characters using account-wide saved variables. The addon uses Blizzard's `C_AuctionHouse` favorite API and does not change Auctionator or any other addon.
+
+## Use
+
+- `/waf` opens the small options panel.
+- Enable syncing to apply shared favorites when the Auction House opens.
+- **Sync now** applies the shared list immediately while the Auction House is open.
+- The panel lists shared items by name; **Remove** marks that item for global removal.
+- **Capture visible** remembers favorited items in the currently displayed Auction House results.
+- **Purge shared favorites** asks for confirmation, then marks every tracked shared favorite for removal on synced characters.
+- Use `/waf sync` or `/waf capture` for the same actions from chat.
+
+Sync is additive: it applies shared favorites without removing other existing favorites. Un-favoriting a shared item while syncing is enabled records a global removal, which is applied to other characters the next time they open the Auction House.
+
+The addon learns favorites when you star or unstar them through the native Auction House API. On first use, existing favorites can only be discovered when they appear in Auction House results. Open the Auction House's favorites view, wait for the results, then use **Capture visible**. Results are also captured automatically as they update.
+
+The purge button only includes favorites already tracked in the shared list, plus favorites visible in current results at the time of confirmation. Since the Auction House does not expose a complete favorites list to addons, favorites the addon has not captured cannot be purged remotely.
+
+## Auctionator
+
+This addon syncs Blizzard Auction House favorites (the native item-star favorites) and does not change Auctionator data. It records favorite changes made through `C_AuctionHouse.SetFavoriteItem`, regardless of which UI calls that API. Auctionator shopping lists are a separate feature; they remain managed by Auctionator and are not converted into native favorites.
+
+## Scope and limits
+
+Favorites are stored in account-wide `SavedVariables` and shared between characters on the same WoW account. This does not synchronize between separate WoW accounts or computers. Blizzard's maximum-favorites limit still applies; if the list exceeds it, the addon reports that some items could not be added.

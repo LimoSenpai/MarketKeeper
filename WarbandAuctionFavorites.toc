@@ -1,0 +1,11 @@
+## Interface: 120107
+## Title: Warband Auction Favorites
+## IconTexture: Interface\AddOns\WarbandAuctionFavorites\icon.tga
+## Notes: Shares Blizzard Auction House favorites across characters on this WoW account.
+## Author: Copilot
+## Version: 1.0.0
+## Category: LimoUI Suit
+## Category-enUS: LimoUI Suit
+## SavedVariables: WarbandAuctionFavoritesDB
+
+WarbandAuctionFavorites.lua
