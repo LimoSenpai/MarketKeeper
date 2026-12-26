@@ -8,6 +8,8 @@ local queuedAdds = 0
 local queuedRemovals = 0
 local syncScheduled = false
 local refreshScheduled = false
+local isApplying = false -- While the sync itself sets stars
+local me -- The GUID of this character
 
 local function Print(message)
 	print("|cff40c7ebMarketKeeper|r: " .. message)
@@ -55,6 +57,24 @@ local function FromKey(key)
 		itemSuffix = tonumber(itemSuffix) or 0,
 		battlePetSpeciesID = tonumber(speciesID) or 0,
 	}
+end
+
+-- Whether a character should have the star of a shared favorite
+local function IsWantedBy(key, character)
+	local excluded = db.excluded[key]
+	return not (excluded and character and excluded[character])
+end
+
+local function SetWantedBy(key, character, isWanted)
+	local excluded = db.excluded[key] or {}
+	excluded[character] = not isWanted or nil
+	db.excluded[key] = next(excluded) and excluded or nil
+end
+
+local function ApplyStar(itemKey, isFavorite)
+	isApplying = true
+	C_AuctionHouse.SetFavoriteItem(itemKey, isFavorite)
+	isApplying = false
 end
 
 local function RememberFavorite(itemKey, isFavorite)
@@ -160,10 +180,10 @@ local function ProcessQueue()
 					return
 				end
 
-				C_AuctionHouse.SetFavoriteItem(itemKey, true)
+				ApplyStar(itemKey, true)
 				queuedAdds = queuedAdds + 1
 			elseif not entry.isFavorite and isFavorite then
-				C_AuctionHouse.SetFavoriteItem(itemKey, false)
+				ApplyStar(itemKey, false)
 				queuedRemovals = queuedRemovals + 1
 			end
 		end
@@ -211,8 +231,9 @@ local function SyncWhenReady(attempt, isManual)
 
 	for key in pairs(db.favorites) do
 		local itemKey = FromKey(key)
-		if itemKey and not C_AuctionHouse.IsFavoriteItem(itemKey) then
-			table.insert(queue, { key = key, isFavorite = true })
+		local isWanted = IsWantedBy(key, me)
+		if itemKey and C_AuctionHouse.IsFavoriteItem(itemKey) ~= isWanted then
+			table.insert(queue, { key = key, isFavorite = isWanted })
 		end
 	end
 
@@ -298,8 +319,38 @@ function ns.SetShared(key, isShared)
 	end
 end
 
+-- This character comes first.
+function ns.Characters()
+	local characters = {}
+	for guid, character in pairs(db.characters) do
+		table.insert(characters, { guid = guid, name = character.name, realm = character.realm, class = character.class })
+	end
+	table.sort(characters, function(left, right)
+		if (left.guid == me) ~= (right.guid == me) then
+			return left.guid == me
+		elseif left.name ~= right.name then
+			return left.name < right.name
+		end
+		return left.guid < right.guid
+	end)
+	return characters
+end
+
+-- Without a character: this one
+function ns.IsWantedBy(key, character)
+	return IsWantedBy(key, character or me)
+end
+
+function ns.SetWantedBy(key, character, isWanted)
+	SetWantedBy(key, character, isWanted)
+	if character == me and db.enabled and IsAuctionHouseOpen() then
+		SyncNow()
+	end
+	UpdateStatus()
+end
+
 -- Whether this character has the star, or nil when the game can't tell.
-function ns.HasStar(key)
+local function HasStar(key)
 	local itemKey = FromKey(key)
 	if itemKey and IsAuctionHouseOpen() and C_AuctionHouse.FavoritesAreAvailable() then
 		return C_AuctionHouse.IsFavoriteItem(itemKey)
@@ -317,12 +368,13 @@ function ns.SyncState()
 		return "Favorites are loading..."
 	end
 	for key in pairs(db.favorites) do
-		if ns.HasStar(key) == false then
+		local hasStar = HasStar(key)
+		if hasStar ~= nil and hasStar ~= IsWantedBy(key, me) then
 			return "Not in sync"
 		end
 	end
 	for key in pairs(db.removed) do
-		if ns.HasStar(key) then
+		if HasStar(key) then
 			return "Not in sync"
 		end
 	end
@@ -374,6 +426,7 @@ end
 
 local eventFrame = CreateFrame("Frame")
 eventFrame:RegisterEvent("ADDON_LOADED")
+eventFrame:RegisterEvent("PLAYER_LOGIN")
 eventFrame:RegisterEvent("AUCTION_HOUSE_SHOW")
 eventFrame:RegisterEvent("AUCTION_HOUSE_CLOSED")
 eventFrame:RegisterEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
@@ -387,6 +440,8 @@ eventFrame:SetScript("OnEvent", function(_, event, ...)
 			db = WarbandAuctionFavoritesDB
 			db.favorites = db.favorites or {}
 			db.removed = db.removed or {}
+			db.characters = db.characters or {} -- Everyone who logged in with MarketKeeper
+			db.excluded = db.excluded or {} -- Per favorite, the characters that don't get it
 			if db.enabled == nil then
 				db.enabled = true
 			end
@@ -404,6 +459,12 @@ eventFrame:SetScript("OnEvent", function(_, event, ...)
 			ns.CreateMinimapButton()
 
 			hooksecurefunc(C_AuctionHouse, "SetFavoriteItem", function(itemKey, isFavorite)
+				if isApplying then
+					return
+				end
+				if isFavorite and me and ToKey(itemKey) then
+					SetWantedBy(ToKey(itemKey), me, true)
+				end
 				if db.enabled then
 					RememberFavorite(itemKey, isFavorite)
 				elseif isFavorite then
@@ -423,6 +484,13 @@ eventFrame:SetScript("OnEvent", function(_, event, ...)
 		elseif loadedAddon == "Blizzard_AuctionHouseUI" then
 			InstallAuctionHouseHooks()
 		end
+	elseif event == "PLAYER_LOGIN" then
+		me = UnitGUID("player")
+		db.characters[me] = {
+			name = UnitName("player"),
+			realm = GetRealmName(),
+			class = select(2, UnitClass("player")),
+		}
 	elseif event == "AUCTION_HOUSE_SHOW" then
 		InstallAuctionHouseHooks()
 		if db and db.enabled then

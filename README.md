@@ -9,6 +9,7 @@ Shares Blizzard Auction House favorites across characters using account-wide sav
 - Turn on **Sync favorites** to apply shared favorites when the Auction House opens.
 - **Sync now** applies the shared list immediately while the Auction House is open.
 - Click an item to see it at the side. **Remove everywhere** marks it for removal on all synced characters.
+- The switches at the side choose which characters get the star of that item. A character shows up there once you log in on it with MarketKeeper.
 - The **Removed** tab lists what you removed. **Put back** shares it again.
 - **Capture visible** remembers favorited items in the currently displayed Auction House results.
 - **Remove all** in the options (the cog) asks for confirmation, then marks every tracked shared favorite for removal on synced characters.

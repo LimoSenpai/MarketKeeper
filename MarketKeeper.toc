@@ -12,5 +12,6 @@
 
 MarketKeeper.lua
 Skin.lua
+Dock.lua
 Window.lua
 Minimap.lua

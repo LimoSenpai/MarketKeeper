@@ -259,6 +259,8 @@ local function PaintList(items)
 		row.icon:SetTexture(item.icon)
 		row.name:SetWidth(nameWidth)
 		row.name:SetText(item.name)
+		-- Gray when this character doesn't get it
+		row.name:SetTextColor(unpack(ns.IsWantedBy(item.key) and WHITE or GRAY))
 		row.quality:SetPoint("LEFT", row.name, "LEFT", math.min(row.name:GetStringWidth() or 0, nameWidth) + 5, 0)
 		ShowQuality(row.quality, item.quality)
 		row.selected:SetShown(not isDocked and item.key == picked)
@@ -302,14 +304,22 @@ local function BuildPanel()
 	panel.quality:SetSize(18, 18)
 	panel.quality:SetPoint("RIGHT", panel, "TOPRIGHT", -12, -70)
 
-	panel.starLabel = Text(panel, nil, GRAY)
-	panel.starLabel:SetPoint("TOPLEFT", 12, -86)
-	panel.starLabel:SetText("This character")
-	panel.star = Text(panel)
-	panel.star:SetPoint("TOPRIGHT", -12, -86)
+	panel.charactersLabel = Text(panel, nil, GRAY)
+	panel.charactersLabel:SetPoint("TOPLEFT", 12, -90)
+	panel.charactersLabel:SetText("Favorite on")
+	panel.scroll = CreateFrame("ScrollFrame", nil, panel, "ScrollFrameTemplate")
+	panel.scroll:SetPoint("TOPLEFT", 1, -106)
+	panel.scroll:SetPoint("BOTTOMRIGHT", -20, 42)
+	if panel.scroll.ScrollBar then
+		ns.Style("scrollBars", panel.scroll.ScrollBar)
+	end
+	panel.content = CreateFrame("Frame", nil, panel.scroll)
+	panel.content:SetSize(PANEL_WIDTH - 21, 1)
+	panel.scroll:SetScrollChild(panel.content)
+	panel.characters = {}
 
 	panel.note = Text(panel, nil, GRAY)
-	panel.note:SetPoint("TOPLEFT", 12, -112)
+	panel.note:SetPoint("TOPLEFT", 12, -90)
 	panel.note:SetWidth(PANEL_WIDTH - 24)
 	panel.note:SetWordWrap(true)
 	panel.note:SetSpacing(3)
@@ -323,33 +333,77 @@ local function BuildPanel()
 	return panel
 end
 
+local function MakeCharacter(parent)
+	local row = CreateFrame("Frame", nil, parent)
+	row:EnableMouse(true)
+	row.name = Text(row)
+	row.name:SetPoint("TOPLEFT", 11, -5)
+	row.realm = Text(row, nil, GRAY)
+	row.realm:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -2)
+	row.realm:SetWidth(PANEL_WIDTH - 21 - 11 - 42)
+	row.realm:SetWordWrap(true)
+	row.switch = Switch(row, function()
+		return row.character ~= nil and picked ~= nil and ns.IsWantedBy(picked, row.character)
+	end, function(on)
+		ns.SetWantedBy(picked, row.character, on)
+	end)
+	row.switch:SetPoint("RIGHT", -4, 0)
+	Tooltip(row, "Favorite on this character", "A change reaches the character when it next opens the Auction House. Characters show up here once you log in on them with MarketKeeper.")
+	return row
+end
+
+-- A switch for each character, for the item in the side panel
+local function PaintCharacters()
+	local panel = window.panel
+	local characters = ns.Characters()
+	local y = 0
+	for i, character in ipairs(characters) do
+		local row = panel.characters[i]
+		if not row then
+			row = MakeCharacter(panel.content)
+			panel.characters[i] = row
+		end
+		row.character = character.guid
+		row.name:SetText(character.name)
+		local color = C_ClassColor.GetClassColor(character.class)
+		if color then
+			row.name:SetTextColor(color:GetRGB())
+		end
+		row.realm:SetText(character.realm)
+		row.switch.Paint()
+		local height = 24 + (row.realm:GetStringHeight() or 12)
+		row:SetSize(PANEL_WIDTH - 21, height)
+		row:SetPoint("TOPLEFT", 0, -y)
+		row:Show()
+		y = y + height
+	end
+	for i = #characters + 1, #panel.characters do
+		panel.characters[i]:Hide()
+	end
+	panel.content:SetHeight(math.max(y, 1))
+end
+
 local function PaintPanel(item)
 	local panel = window.panel
-	for _, part in ipairs({ "icon", "name", "starLabel", "star", "note", "action" }) do
+	for _, part in ipairs({ "icon", "name", "action" }) do
 		panel[part]:SetShown(item ~= nil)
 	end
 	panel.qualityLabel:SetShown(item ~= nil and item.quality ~= nil)
 	ShowQuality(panel.quality, item and item.quality)
+	panel.note:SetShown(item ~= nil and tab == "removed")
+	panel.charactersLabel:SetShown(item ~= nil and tab == "favorites")
+	panel.scroll:SetShown(item ~= nil and tab == "favorites")
 	if not item then
 		return
 	end
 
 	panel.icon:SetTexture(item.icon)
 	panel.name:SetText(item.name)
-	local hasStar = ns.HasStar(item.key)
-	if hasStar then
-		panel.star:SetText("Favorite")
-		panel.star:SetTextColor(ns.Accent())
-	else
-		-- Without the Auction House the game doesn't tell
-		panel.star:SetText(hasStar == false and "Not a favorite" or "Unknown")
-		panel.star:SetTextColor(unpack(GRAY))
-	end
 	if tab == "removed" then
 		panel.note:SetText("Your characters lose this star when they next open the Auction House. Put it back to share it again.")
 		panel.action:SetText("Put back")
 	else
-		panel.note:SetText("Removing it also takes the star off on your other characters, when they next open the Auction House.")
+		PaintCharacters()
 		panel.action:SetText("Remove everywhere")
 	end
 end
@@ -436,6 +490,7 @@ end
 
 local function PlaceWide()
 	window:ClearAllPoints()
+	window.dockX, window.dockY = nil, nil
 	if ns.db.left and ns.db.top then
 		window:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", ns.db.left, ns.db.top)
 	else
@@ -443,28 +498,9 @@ local function PlaceWide()
 	end
 end
 
-local function PlaceDocked()
-	-- Beside the Auction House: at the right, or at the left if there is no room.
-	local right = AuctionHouseFrame:GetRight()
-	local fits = true
-	if right then
-		local needed = right * AuctionHouseFrame:GetEffectiveScale() + (DOCKED_WIDTH + 40) * window:GetEffectiveScale()
-		fits = needed <= UIParent:GetRight() * UIParent:GetEffectiveScale()
-	end
-	window:ClearAllPoints()
-	if fits then
-		window:SetPoint("TOPLEFT", AuctionHouseFrame, "TOPRIGHT", 3, 0)
-	else
-		window:SetPoint("TOPRIGHT", AuctionHouseFrame, "TOPLEFT", -3, 0)
-	end
-	return fits
-end
-
--- The button stays at the outer edge, so it can also close the docked view.
-local function PlaceDockButton(besideWindow)
-	if dockButton then
-		dockButton:ClearAllPoints()
-		dockButton:SetPoint("TOPLEFT", besideWindow and window or AuctionHouseFrame, "TOPRIGHT", 2, -30)
+local function PlaceAtAuctionHouse()
+	if dockButton and ns.IsAuctionHouseOpen() then
+		ns.PlaceAtAuctionHouse(dockButton, ns.IsOpen() and isDocked and window or nil)
 	end
 end
 
@@ -488,9 +524,8 @@ local function Build()
 			PlaceWide()
 		end
 	end)
-	window:SetScript("OnHide", function()
-		PlaceDockButton(false)
-	end)
+	window:SetScript("OnHide", PlaceAtAuctionHouse)
+	ns.window = window
 
 	-- Tabs, with a line in the accent color under the open one
 	window.tabs = {}
@@ -604,13 +639,12 @@ local function Open(docked)
 	Shape()
 	if docked then
 		tab = "favorites"
-		PlaceDockButton(PlaceDocked())
 	else
 		PlaceWide()
-		PlaceDockButton(false)
 	end
 	window.scroll:SetVerticalScroll(0)
 	window:Show()
+	PlaceAtAuctionHouse()
 	window:Raise()
 	ns.Refresh()
 end
@@ -705,15 +739,25 @@ function ns.AddDockButton()
 	front:SetAllPoints()
 	local icon = front:CreateTexture(nil, "ARTWORK")
 	icon:SetTexture("Interface\\AddOns\\MarketKeeper\\icon.tga")
-	icon:SetPoint("TOPLEFT", 2, -2)
-	icon:SetPoint("BOTTOMRIGHT", -2, 2)
+	icon:SetTexCoord(0.1, 0.9, 0.1, 0.9) -- Without its own frame, as there is one around it
+	icon:SetPoint("TOPLEFT", 1, -1)
+	icon:SetPoint("BOTTOMRIGHT", -1, 1)
 	local hover = dockButton:CreateTexture(nil, "HIGHLIGHT")
 	hover:SetColorTexture(1, 1, 1, 0.15)
 	hover:SetAllPoints()
 	dockButton:SetScript("OnClick", ns.ToggleDocked)
 	Tooltip(dockButton, "MarketKeeper", "Shows your shared favorites beside the Auction House.")
+	dockButton:SetPoint("TOPLEFT", AuctionHouseFrame, "TOPRIGHT", 3, -30)
+	-- Other addons add their tabs after this one, and move them when they open a panel.
+	local wait = 0
+	dockButton:SetScript("OnUpdate", function(_, elapsed)
+		wait = wait - elapsed
+		if wait <= 0 then
+			wait = 0.25
+			PlaceAtAuctionHouse()
+		end
+	end)
 	dockButton:SetShown(ns.db.dockButton)
-	PlaceDockButton(false)
 	ns.dockButton = dockButton
 end
 
