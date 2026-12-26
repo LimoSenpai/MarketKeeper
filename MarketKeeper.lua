@@ -406,6 +406,12 @@ eventFrame:SetScript("OnEvent", function(_, event, ...)
 			hooksecurefunc(C_AuctionHouse, "SetFavoriteItem", function(itemKey, isFavorite)
 				if db.enabled then
 					RememberFavorite(itemKey, isFavorite)
+				elseif isFavorite then
+					-- Starring again takes back an earlier removal, or the next sync would undo it.
+					local key = ToKey(itemKey)
+					if key then
+						db.removed[key] = nil
+					end
 				end
 			end)
 
