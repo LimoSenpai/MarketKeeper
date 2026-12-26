@@ -8,5 +8,9 @@
 ## Category-enUS: LimoUI Suit
 # The variable keeps its old name so that existing settings still load
 ## SavedVariables: WarbandAuctionFavoritesDB
+## OptionalDeps: EllesmereUI
 
 MarketKeeper.lua
+Skin.lua
+Window.lua
+Minimap.lua

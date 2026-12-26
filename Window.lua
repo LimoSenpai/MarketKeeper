@@ -1,0 +1,725 @@
+-- The window. It has two shapes: a wide one with search, tabs and a side panel,
+-- and a narrow one that is docked to the Auction House. Also the options.
+local _, ns = ...
+
+local SIDE = 8
+local WIDE_WIDTH, WIDE_HEIGHT = 650, 500
+local DOCKED_WIDTH = 290
+local PANEL_WIDTH = 226 -- The side panel
+local HEADER_HEIGHT, ROW_HEIGHT = 27, 27
+local FOOTER = 38
+
+local GRAY = { 0.65, 0.65, 0.65 }
+local WHITE = { 1, 1, 1 }
+local QUESTION_MARK = "Interface\\Icons\\INV_Misc_QuestionMark"
+
+local window, options -- Made when they are first opened
+local dockButton
+local isDocked = false
+local tab = "favorites" -- Or "removed", like the lists in the saved settings
+local picked -- The key of the item in the side panel
+local rows = {}
+local requested = {}
+
+-------------------------------------------------------------------------------
+-- Small parts
+-------------------------------------------------------------------------------
+
+local function Text(parent, font, color)
+	local text = ns.Style("text", parent:CreateFontString(nil, "ARTWORK", font or "GameFontHighlightSmall"))
+	text:SetJustifyH("LEFT")
+	text:SetTextColor(unpack(color or WHITE))
+	return text
+end
+
+local function Button(parent, label, width, onClick)
+	local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+	button:SetSize(width, 22)
+	button:SetText(label)
+	button:SetScript("OnClick", onClick)
+	return ns.Style("buttons", button)
+end
+
+local function Pane(parent)
+	local pane = CreateFrame("Frame", nil, parent, "InsetFrameTemplate")
+	local fill = pane:CreateTexture(nil, "BACKGROUND", nil, 2)
+	fill:SetColorTexture(0, 0, 0, 0.28)
+	fill:SetAllPoints()
+	return ns.Style("panes", pane)
+end
+
+local function Tooltip(frame, title, line)
+	-- Hooked, because the buttons already have scripts for their look
+	frame:HookScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText(title, 1, 1, 1)
+		if line then
+			GameTooltip:AddLine(line, nil, nil, nil, true)
+		end
+		GameTooltip:Show()
+	end)
+	frame:HookScript("OnLeave", GameTooltip_Hide)
+end
+
+local function Icon(parent, size)
+	local icon = parent:CreateTexture(nil, "ARTWORK")
+	icon:SetSize(size, size)
+	icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	return icon
+end
+
+-- An on/off switch: gray, or in the accent color when it is on
+local function Switch(parent, IsOn, SetOn)
+	local switch = CreateFrame("Button", nil, parent)
+	switch:SetSize(32, 16)
+	local track = switch:CreateTexture(nil, "ARTWORK")
+	track:SetTexture(ns.MEDIA .. "switch-track.png")
+	track:SetAllPoints()
+	local knob = switch:CreateTexture(nil, "OVERLAY")
+	knob:SetTexture(ns.MEDIA .. "switch-knob.png")
+	knob:SetSize(12, 12)
+
+	function switch.Paint()
+		knob:ClearAllPoints()
+		if IsOn() then
+			knob:SetPoint("RIGHT", -2, 0)
+			track:SetVertexColor(ns.Accent())
+		else
+			knob:SetPoint("LEFT", 2, 0)
+			track:SetVertexColor(0.35, 0.35, 0.35)
+		end
+	end
+	switch:SetScript("OnClick", function()
+		PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+		SetOn(not IsOn())
+		switch.Paint()
+	end)
+	switch:SetScript("OnShow", switch.Paint)
+	ns.WithAccent(switch.Paint)
+	return switch
+end
+
+local function Window(name, title, strata, glowSize)
+	local frame = CreateFrame("Frame", name, UIParent, "ButtonFrameTemplate")
+	ButtonFrameTemplate_HidePortrait(frame)
+	ButtonFrameTemplate_HideButtonBar(frame)
+	frame.Inset:Hide()
+	frame.glowSize = glowSize
+	frame:SetTitle(title)
+	frame:SetFrameStrata(strata)
+	frame:SetToplevel(true)
+	frame:SetClampedToScreen(true)
+	frame:EnableMouse(true)
+	frame:SetMovable(true)
+	frame:RegisterForDrag("LeftButton")
+	frame:SetScript("OnDragStart", frame.StartMoving)
+	frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+	table.insert(UISpecialFrames, name) -- Closes with Escape
+	return ns.Style("windows", frame)
+end
+
+-------------------------------------------------------------------------------
+-- Items
+-------------------------------------------------------------------------------
+
+-- The mark that tells the qualities of the same item apart, as an atlas
+local function QualityAtlas(itemID)
+	local api = C_TradeSkillUI
+	if not api then
+		return nil
+	end
+	for _, kind in ipairs({ "Reagent", "Crafted" }) do
+		local GetInfo = api["GetItem" .. kind .. "QualityInfo"]
+		local info = GetInfo and GetInfo(itemID)
+		if info and info.iconSmall then
+			return info.iconSmall
+		end
+		local GetQuality = api["GetItem" .. kind .. "QualityByItemInfo"]
+		local quality = GetQuality and GetQuality(itemID)
+		if quality then
+			return ("Professions-ChatIcon-Quality-Tier%d"):format(quality)
+		end
+	end
+end
+
+local function ReadItems(list)
+	local items = {}
+	for key in pairs(list) do
+		local itemKey = ns.FromKey(key)
+		if itemKey then
+			local itemID = itemKey.itemID
+			local name, _, _, _, _, _, _, _, _, icon = C_Item.GetItemInfo(itemID)
+			if not name and not requested[itemID] and C_Item.RequestLoadItemDataByID then
+				requested[itemID] = true
+				C_Item.RequestLoadItemDataByID(itemID)
+			end
+			table.insert(items, {
+				key = key,
+				itemID = itemID,
+				name = name or ("Loading item %d..."):format(itemID),
+				icon = icon or QUESTION_MARK,
+				quality = QualityAtlas(itemID),
+			})
+		end
+	end
+	table.sort(items, function(left, right)
+		local leftName, rightName = left.name:lower(), right.name:lower()
+		if leftName ~= rightName then
+			return leftName < rightName
+		elseif left.itemID ~= right.itemID then
+			return left.itemID < right.itemID
+		end
+		return left.key < right.key
+	end)
+	return items
+end
+
+local function ShowQuality(texture, atlas)
+	texture:SetShown(atlas ~= nil)
+	if atlas then
+		texture:SetAtlas(atlas)
+	end
+end
+
+-------------------------------------------------------------------------------
+-- The list
+-------------------------------------------------------------------------------
+
+local function MakeRow(parent)
+	local row = CreateFrame("Button", nil, parent)
+	row.selected = row:CreateTexture(nil, "BACKGROUND")
+	row.selected:SetAllPoints()
+	ns.WithAccent(function(r, g, b)
+		row.selected:SetColorTexture(r, g, b, 0.15)
+	end)
+	local hover = row:CreateTexture(nil, "HIGHLIGHT")
+	hover:SetColorTexture(1, 1, 1, 0.08)
+	hover:SetAllPoints()
+
+	row.icon = Icon(row, 19)
+	row.icon:SetPoint("LEFT", 8, 0)
+	row.quality = row:CreateTexture(nil, "ARTWORK")
+	row.quality:SetSize(16, 16)
+	row.name = Text(row)
+	row.name:SetPoint("LEFT", 35, 0)
+	row.name:SetWordWrap(true) -- Names are never cut off
+
+	-- Only in the docked view, while you point at the row
+	row.remove = CreateFrame("Button", nil, row)
+	row.remove:SetSize(20, 20)
+	row.remove:SetPoint("RIGHT", -4, 0)
+	local cross = row.remove:CreateTexture(nil, "ARTWORK")
+	cross:SetAtlas("common-icon-redx")
+	cross:SetSize(12, 12)
+	cross:SetPoint("CENTER")
+	row.remove:Hide()
+
+	local function Leave()
+		GameTooltip_Hide()
+		if not row:IsMouseOver() then
+			row.remove:Hide()
+		end
+	end
+	row:SetScript("OnEnter", function(self)
+		if isDocked then
+			self.remove:Show()
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:SetItemByID(self.itemID)
+			GameTooltip:Show()
+		end
+	end)
+	row:SetScript("OnLeave", Leave)
+	row:SetScript("OnClick", function(self)
+		if not isDocked then
+			picked = self.favoriteKey
+			ns.Refresh()
+		end
+	end)
+	Tooltip(row.remove, "Remove everywhere", "Takes the star off on all your characters. To put it back, open /marketkeeper and look under Removed.")
+	row.remove:SetScript("OnLeave", Leave)
+	row.remove:SetScript("OnClick", function()
+		ns.SetShared(row.favoriteKey, false)
+	end)
+	return row
+end
+
+local function PaintList(items)
+	local width = isDocked and DOCKED_WIDTH - 2 * SIDE - 22 or WIDE_WIDTH - 3 * SIDE - PANEL_WIDTH - 22
+	local nameWidth = width - 35 - 22 - (isDocked and 24 or 6)
+	window.content:SetWidth(width)
+
+	local y = 0
+	for i, item in ipairs(items) do
+		local row = rows[i]
+		if not row then
+			row = MakeRow(window.content)
+			rows[i] = row
+		end
+		row.favoriteKey, row.itemID = item.key, item.itemID
+		row.icon:SetTexture(item.icon)
+		row.name:SetWidth(nameWidth)
+		row.name:SetText(item.name)
+		row.quality:SetPoint("LEFT", row.name, "LEFT", math.min(row.name:GetStringWidth() or 0, nameWidth) + 5, 0)
+		ShowQuality(row.quality, item.quality)
+		row.selected:SetShown(not isDocked and item.key == picked)
+		if not isDocked or not row:IsMouseOver() then
+			row.remove:Hide()
+		end
+		local height = math.max(ROW_HEIGHT, (row.name:GetStringHeight() or 0) + 10)
+		row:SetSize(width, height)
+		row:SetPoint("TOPLEFT", 0, -y)
+		row:Show()
+		y = y + height
+	end
+	for i = #items + 1, #rows do
+		rows[i].favoriteKey = nil
+		rows[i]:Hide()
+	end
+	window.content:SetHeight(math.max(y, 1))
+end
+
+-------------------------------------------------------------------------------
+-- The side panel
+-------------------------------------------------------------------------------
+
+local function BuildPanel()
+	local panel = Pane(window)
+	panel:SetWidth(PANEL_WIDTH)
+	panel:SetPoint("TOPRIGHT", -SIDE, -66)
+	panel:SetPoint("BOTTOMRIGHT", -SIDE, FOOTER)
+
+	panel.icon = Icon(panel, 38)
+	panel.icon:SetPoint("TOPLEFT", 12, -12)
+	panel.name = Text(panel, "GameFontHighlight")
+	panel.name:SetPoint("LEFT", panel.icon, "RIGHT", 10, 0)
+	panel.name:SetWidth(PANEL_WIDTH - 72)
+	panel.name:SetWordWrap(true)
+
+	panel.qualityLabel = Text(panel, nil, GRAY)
+	panel.qualityLabel:SetPoint("TOPLEFT", 12, -64)
+	panel.qualityLabel:SetText("Quality")
+	panel.quality = panel:CreateTexture(nil, "ARTWORK")
+	panel.quality:SetSize(18, 18)
+	panel.quality:SetPoint("RIGHT", panel, "TOPRIGHT", -12, -70)
+
+	panel.starLabel = Text(panel, nil, GRAY)
+	panel.starLabel:SetPoint("TOPLEFT", 12, -86)
+	panel.starLabel:SetText("This character")
+	panel.star = Text(panel)
+	panel.star:SetPoint("TOPRIGHT", -12, -86)
+
+	panel.note = Text(panel, nil, GRAY)
+	panel.note:SetPoint("TOPLEFT", 12, -112)
+	panel.note:SetWidth(PANEL_WIDTH - 24)
+	panel.note:SetWordWrap(true)
+	panel.note:SetSpacing(3)
+
+	panel.action = Button(panel, "", PANEL_WIDTH - 24, function()
+		if picked then
+			ns.SetShared(picked, tab == "removed")
+		end
+	end)
+	panel.action:SetPoint("BOTTOM", 0, 12)
+	return panel
+end
+
+local function PaintPanel(item)
+	local panel = window.panel
+	for _, part in ipairs({ "icon", "name", "starLabel", "star", "note", "action" }) do
+		panel[part]:SetShown(item ~= nil)
+	end
+	panel.qualityLabel:SetShown(item ~= nil and item.quality ~= nil)
+	ShowQuality(panel.quality, item and item.quality)
+	if not item then
+		return
+	end
+
+	panel.icon:SetTexture(item.icon)
+	panel.name:SetText(item.name)
+	local hasStar = ns.HasStar(item.key)
+	if hasStar then
+		panel.star:SetText("Favorite")
+		panel.star:SetTextColor(ns.Accent())
+	else
+		-- Without the Auction House the game doesn't tell
+		panel.star:SetText(hasStar == false and "Not a favorite" or "Unknown")
+		panel.star:SetTextColor(unpack(GRAY))
+	end
+	if tab == "removed" then
+		panel.note:SetText("Your characters lose this star when they next open the Auction House. Put it back to share it again.")
+		panel.action:SetText("Put back")
+	else
+		panel.note:SetText("Removing it also takes the star off on your other characters, when they next open the Auction House.")
+		panel.action:SetText("Remove everywhere")
+	end
+end
+
+-------------------------------------------------------------------------------
+-- The options
+-------------------------------------------------------------------------------
+
+local function OptionRow(pane, index, label, explanation)
+	local row = CreateFrame("Frame", nil, pane)
+	row:SetPoint("TOPLEFT", 1, -6 - (index - 1) * 32)
+	row:SetPoint("RIGHT", -1, 0)
+	row:SetHeight(32)
+	row:EnableMouse(true)
+	local name = Text(row)
+	name:SetPoint("LEFT", 10, 0)
+	name:SetText(label)
+	Tooltip(row, label, explanation)
+	return row
+end
+
+local function BuildOptions()
+	options = Window("MarketKeeperOptions", "MarketKeeper options", "DIALOG", 100)
+	options:SetPoint("CENTER")
+	local pane = Pane(options)
+	pane:SetPoint("TOPLEFT", SIDE, -34)
+	pane:SetPoint("BOTTOMRIGHT", -SIDE, 10)
+
+	local count = 1
+	local row = OptionRow(pane, count, "Button on the Auction House", "A button at the right edge of the Auction House that opens your shared favorites beside it.")
+	options.dock = Switch(row, function()
+		return ns.db.dockButton
+	end, function(on)
+		ns.db.dockButton = on
+		if dockButton then
+			dockButton:SetShown(on)
+		end
+	end)
+	options.dock:SetPoint("RIGHT", -10, 0)
+
+	count = count + 1
+	row = OptionRow(pane, count, "Minimap button", "Click it to open MarketKeeper, right-click it for these options, and drag it to move it.")
+	options.minimap = Switch(row, function()
+		return ns.db.minimap.shown
+	end, function(on)
+		ns.db.minimap.shown = on
+		ns.UpdateMinimapButton()
+	end)
+	options.minimap:SetPoint("RIGHT", -10, 0)
+
+	if ns.hasEllesmereUI then
+		count = count + 1
+		row = OptionRow(pane, count, "Match EllesmereUI", "Turn this off for the game's standard look. Needs a reload.")
+		options.match = Switch(row, function()
+			return ns.db.matchEllesmereUI
+		end, ns.SetMatchEllesmereUI)
+		options.match:SetPoint("RIGHT", -10, 0)
+	end
+
+	count = count + 1
+	row = OptionRow(pane, count, "Remove all shared favorites", "Takes the stars off on all your characters. Asks you first.")
+	options.purge = Button(row, "Remove all", 90, function()
+		StaticPopup_Show("MARKETKEEPER_PURGE")
+	end)
+	options.purge:SetPoint("RIGHT", -10, 0)
+
+	options:SetSize(340, 56 + count * 32)
+end
+
+function ns.ToggleOptions()
+	if options then
+		options:SetShown(not options:IsShown())
+	else
+		BuildOptions()
+	end
+	if options:IsShown() then
+		options:Raise()
+	end
+end
+
+-------------------------------------------------------------------------------
+-- The window
+-------------------------------------------------------------------------------
+
+local function PlaceWide()
+	window:ClearAllPoints()
+	if ns.db.left and ns.db.top then
+		window:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", ns.db.left, ns.db.top)
+	else
+		window:SetPoint("CENTER")
+	end
+end
+
+local function PlaceDocked()
+	-- Beside the Auction House: at the right, or at the left if there is no room.
+	local right = AuctionHouseFrame:GetRight()
+	local fits = true
+	if right then
+		local needed = right * AuctionHouseFrame:GetEffectiveScale() + (DOCKED_WIDTH + 40) * window:GetEffectiveScale()
+		fits = needed <= UIParent:GetRight() * UIParent:GetEffectiveScale()
+	end
+	window:ClearAllPoints()
+	if fits then
+		window:SetPoint("TOPLEFT", AuctionHouseFrame, "TOPRIGHT", 3, 0)
+	else
+		window:SetPoint("TOPRIGHT", AuctionHouseFrame, "TOPLEFT", -3, 0)
+	end
+	return fits
+end
+
+-- The button stays at the outer edge, so it can also close the docked view.
+local function PlaceDockButton(besideWindow)
+	if dockButton then
+		dockButton:ClearAllPoints()
+		dockButton:SetPoint("TOPLEFT", besideWindow and window or AuctionHouseFrame, "TOPRIGHT", 2, -30)
+	end
+end
+
+local function SetTab(key)
+	tab = key
+	window.scroll:SetVerticalScroll(0)
+	ns.Refresh()
+end
+
+local function Build()
+	window = Window("MarketKeeperWindow", "MarketKeeper", "HIGH", 200)
+	window:SetScript("OnDragStart", function(self)
+		if not isDocked then
+			self:StartMoving()
+		end
+	end)
+	window:SetScript("OnDragStop", function(self)
+		self:StopMovingOrSizing()
+		if not isDocked and self:GetLeft() then
+			ns.db.left, ns.db.top = self:GetLeft(), self:GetTop()
+			PlaceWide()
+		end
+	end)
+	window:SetScript("OnHide", function()
+		PlaceDockButton(false)
+	end)
+
+	-- Tabs, with a line in the accent color under the open one
+	window.tabs = {}
+	for i, key in ipairs({ "favorites", "removed" }) do
+		local button = Button(window, "", 104, function()
+			SetTab(key)
+		end)
+		button:SetHeight(24)
+		button:SetPoint("TOPLEFT", SIDE + (i - 1) * 108, -34)
+		local holder = CreateFrame("Frame", nil, button)
+		holder:SetAllPoints()
+		button.line = holder:CreateTexture(nil, "OVERLAY")
+		button.line:SetPoint("BOTTOMLEFT", 1, 0)
+		button.line:SetPoint("BOTTOMRIGHT", -1, 0)
+		button.line:SetHeight(2)
+		ns.WithAccent(function(r, g, b)
+			button.line:SetColorTexture(r, g, b)
+		end)
+		window.tabs[key] = button
+	end
+
+	window.search = CreateFrame("EditBox", nil, window, "SearchBoxTemplate")
+	window.search:SetSize(150, 22)
+	window.search:SetPoint("TOPLEFT", SIDE + 226, -35)
+	window.search:SetAutoFocus(false)
+	window.search:HookScript("OnTextChanged", function()
+		window.scroll:SetVerticalScroll(0)
+		ns.Refresh()
+	end)
+	ns.Style("searches", window.search)
+
+	local cog = CreateFrame("Button", nil, window)
+	cog:SetSize(16, 16)
+	cog:SetPoint("TOPRIGHT", -SIDE - 4, -38)
+	local picture = cog:CreateTexture(nil, "ARTWORK")
+	picture:SetTexture(ns.MEDIA .. "options.png")
+	picture:SetAllPoints()
+	cog:SetScript("OnClick", ns.ToggleOptions)
+	Tooltip(cog, "Options")
+
+	window.sync = Switch(window, function()
+		return ns.db.enabled
+	end, ns.SetEnabled)
+	window.syncLabel = Text(window)
+	window.syncLabel:SetText("Sync favorites")
+
+	window.pane = Pane(window)
+	window.count = Text(window.pane, nil, GRAY)
+	window.count:SetPoint("TOPLEFT", 10, -8)
+	local line = window.pane:CreateTexture(nil, "ARTWORK")
+	line:SetColorTexture(1, 1, 1, 0.12)
+	line:SetPoint("TOPLEFT", 1, -HEADER_HEIGHT)
+	line:SetPoint("TOPRIGHT", -1, -HEADER_HEIGHT)
+	line:SetHeight(1)
+	window.empty = Text(window.pane, nil, GRAY)
+	window.empty:SetPoint("TOPLEFT", 10, -HEADER_HEIGHT - 10)
+	window.empty:SetPoint("RIGHT", -10, 0)
+	window.empty:SetWordWrap(true)
+
+	window.scroll = CreateFrame("ScrollFrame", nil, window.pane, "ScrollFrameTemplate")
+	window.scroll:SetPoint("TOPLEFT", 1, -HEADER_HEIGHT - 2)
+	window.scroll:SetPoint("BOTTOMRIGHT", -20, 3)
+	if window.scroll.ScrollBar then
+		ns.Style("scrollBars", window.scroll.ScrollBar)
+	end
+	window.content = CreateFrame("Frame", nil, window.scroll)
+	window.content:SetSize(1, 1)
+	window.scroll:SetScrollChild(window.content)
+
+	window.panel = BuildPanel()
+
+	window.syncNow = Button(window, "Sync now", 90, ns.SyncManually)
+	window.syncNow:SetPoint("BOTTOMRIGHT", -SIDE, 8)
+	window.capture = Button(window, "Capture visible", 120, ns.CaptureCurrentResults)
+	window.capture:SetPoint("RIGHT", window.syncNow, "LEFT", -6, 0)
+	Tooltip(window.capture, "Capture visible", "Shares the favorites in the results that the Auction House shows now.")
+	window.state = Text(window, nil, GRAY)
+	window.state:SetPoint("BOTTOMLEFT", 12, 13)
+	window:Hide()
+end
+
+local function Shape()
+	window:SetSize(isDocked and DOCKED_WIDTH or WIDE_WIDTH, isDocked and AuctionHouseFrame:GetHeight() or WIDE_HEIGHT)
+	for _, button in pairs(window.tabs) do
+		button:SetShown(not isDocked)
+	end
+	window.search:SetShown(not isDocked)
+	window.panel:SetShown(not isDocked)
+	window.state:SetShown(not isDocked)
+
+	window.sync:ClearAllPoints()
+	window.syncLabel:ClearAllPoints()
+	window.pane:ClearAllPoints()
+	window.pane:SetPoint("TOPLEFT", SIDE, -66)
+	if isDocked then
+		window.sync:SetPoint("TOPLEFT", 12, -38)
+		window.syncLabel:SetPoint("LEFT", window.sync, "RIGHT", 8, 0)
+		window.pane:SetPoint("BOTTOMRIGHT", -SIDE, FOOTER)
+	else
+		window.syncLabel:SetPoint("TOPRIGHT", -36, -40)
+		window.sync:SetPoint("RIGHT", window.syncLabel, "LEFT", -8, 0)
+		window.pane:SetPoint("BOTTOMRIGHT", window.panel, "BOTTOMLEFT", -SIDE, 0)
+	end
+end
+
+local function Open(docked)
+	if not window then
+		Build()
+	end
+	isDocked = docked
+	Shape()
+	if docked then
+		tab = "favorites"
+		PlaceDockButton(PlaceDocked())
+	else
+		PlaceWide()
+		PlaceDockButton(false)
+	end
+	window.scroll:SetVerticalScroll(0)
+	window:Show()
+	window:Raise()
+	ns.Refresh()
+end
+
+function ns.IsOpen()
+	return window ~= nil and window:IsShown()
+end
+
+-- Draws everything again. Does nothing while the window is closed.
+function ns.Refresh()
+	if not ns.IsOpen() then
+		return
+	end
+	window.sync.Paint()
+	window.state:SetText(ns.SyncState())
+
+	local all = ReadItems(ns.db[tab])
+	local search = isDocked and "" or (window.search:GetText() or ""):trim():lower()
+	local items, chosen = {}, nil
+	for _, item in ipairs(all) do
+		if search == "" or item.name:lower():find(search, 1, true) then
+			table.insert(items, item)
+			if item.key == picked then
+				chosen = item
+			end
+		end
+	end
+	if not isDocked then
+		chosen = chosen or items[1]
+		picked = chosen and chosen.key
+		PaintPanel(chosen)
+	end
+	PaintList(items)
+
+	local shared, removed = 0, 0
+	for _ in pairs(ns.db.favorites) do
+		shared = shared + 1
+	end
+	for _ in pairs(ns.db.removed) do
+		removed = removed + 1
+	end
+	window.tabs.favorites:SetText(("Shared (%d)"):format(shared))
+	window.tabs.removed:SetText(("Removed (%d)"):format(removed))
+	for key, button in pairs(window.tabs) do
+		button.line:SetShown(key == tab)
+	end
+	window.count:SetText(isDocked and ("%d shared favorites"):format(shared) or "Item")
+
+	window.empty:SetShown(#items == 0)
+	if #all > 0 then
+		window.empty:SetText("Nothing matches your search.")
+	elseif tab == "removed" then
+		window.empty:SetText("Nothing removed.")
+	else
+		window.empty:SetText("No shared favorites yet. Star items in the Auction House, or show your favorites there and use Capture visible.")
+	end
+end
+
+-- Clicking again on what opened a view closes it.
+function ns.Toggle()
+	if ns.IsOpen() and not isDocked then
+		window:Hide()
+	else
+		Open(false)
+	end
+end
+
+function ns.ToggleDocked()
+	if ns.IsOpen() and isDocked then
+		window:Hide()
+	else
+		Open(true)
+	end
+end
+
+-------------------------------------------------------------------------------
+-- At the Auction House
+-------------------------------------------------------------------------------
+
+function ns.AddDockButton()
+	dockButton = CreateFrame("Button", nil, AuctionHouseFrame)
+	dockButton:SetSize(32, 32)
+	local back = CreateFrame("Frame", nil, dockButton)
+	back:SetFrameLevel(dockButton:GetFrameLevel())
+	back:SetAllPoints()
+	local edge = back:CreateTexture(nil, "BACKGROUND")
+	edge:SetColorTexture(0, 0, 0, 1)
+	edge:SetAllPoints()
+	ns.Style("boxes", back)
+	-- Above the box, which EUI paints
+	local front = CreateFrame("Frame", nil, dockButton)
+	front:SetAllPoints()
+	local icon = front:CreateTexture(nil, "ARTWORK")
+	icon:SetTexture("Interface\\AddOns\\MarketKeeper\\icon.tga")
+	icon:SetPoint("TOPLEFT", 2, -2)
+	icon:SetPoint("BOTTOMRIGHT", -2, 2)
+	local hover = dockButton:CreateTexture(nil, "HIGHLIGHT")
+	hover:SetColorTexture(1, 1, 1, 0.15)
+	hover:SetAllPoints()
+	dockButton:SetScript("OnClick", ns.ToggleDocked)
+	Tooltip(dockButton, "MarketKeeper", "Shows your shared favorites beside the Auction House.")
+	dockButton:SetShown(ns.db.dockButton)
+	PlaceDockButton(false)
+	ns.dockButton = dockButton
+end
+
+function ns.OnAuctionHouseClosed()
+	if ns.IsOpen() and isDocked then
+		window:Hide()
+	end
+	ns.Refresh()
+end

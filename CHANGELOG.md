@@ -4,5 +4,10 @@ Changes since the last release go under Unreleased and become the release notes.
 
 ## Unreleased
 
+- New window: search, an item's details at the side, and a **Removed** tab to put favorites back.
+- New button at the edge of the Auction House that opens your shared favorites docked beside it.
+- New minimap button. Click it for the window, right-click it for the options, drag it to move it.
+- New options window: turn the buttons on or off, match EllesmereUI, or remove all shared favorites.
+- The window looks right with and without EllesmereUI, uses your class color, and closes with Escape.
 - Warband Auction Favorites is now **MarketKeeper**. Open it with `/marketkeeper`; `/waf` still works.
 - WoW names saved settings after the addon folder. To keep your settings, close WoW and copy `WarbandAuctionFavorites.lua` to `MarketKeeper.lua` in `WTF\Account\<account>\SavedVariables`.

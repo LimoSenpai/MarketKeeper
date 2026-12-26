@@ -4,19 +4,25 @@ Shares Blizzard Auction House favorites across characters using account-wide sav
 
 ## Use
 
-- `/marketkeeper` opens the small options panel.
-- Enable syncing to apply shared favorites when the Auction House opens.
+- `/marketkeeper` or the minimap button opens the window. Doing it again, or Escape, closes it.
+- The button at the edge of the Auction House opens a narrow list docked beside it.
+- Turn on **Sync favorites** to apply shared favorites when the Auction House opens.
 - **Sync now** applies the shared list immediately while the Auction House is open.
-- The panel lists shared items by name; **Remove** marks that item for global removal.
+- Click an item to see it at the side. **Remove everywhere** marks it for removal on all synced characters.
+- The **Removed** tab lists what you removed. **Put back** shares it again.
 - **Capture visible** remembers favorited items in the currently displayed Auction House results.
-- **Purge shared favorites** asks for confirmation, then marks every tracked shared favorite for removal on synced characters.
+- **Remove all** in the options (the cog) asks for confirmation, then marks every tracked shared favorite for removal on synced characters.
 - Use `/marketkeeper sync` or `/marketkeeper capture` for the same actions from chat. The old `/waf` still works.
 
 Sync is additive: it applies shared favorites without removing other existing favorites. Un-favoriting a shared item while syncing is enabled records a global removal, which is applied to other characters the next time they open the Auction House.
 
 The addon learns favorites when you star or unstar them through the native Auction House API. On first use, existing favorites can only be discovered when they appear in Auction House results. Open the Auction House's favorites view, wait for the results, then use **Capture visible**. Results are also captured automatically as they update.
 
-The purge button only includes favorites already tracked in the shared list, plus favorites visible in current results at the time of confirmation. Since the Auction House does not expose a complete favorites list to addons, favorites the addon has not captured cannot be purged remotely.
+**Remove all** only includes favorites already tracked in the shared list, plus favorites visible in current results at the time of confirmation. Since the Auction House does not expose a complete favorites list to addons, favorites the addon has not captured cannot be removed remotely.
+
+## Look
+
+With EllesmereUI installed, the windows use its look through its public skinning API. Turn off **Match EllesmereUI** in the options for the game's standard look, which is also used without EllesmereUI.
 
 ## Auctionator
 
