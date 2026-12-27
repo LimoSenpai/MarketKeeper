@@ -520,7 +520,7 @@ local function Build()
 	window:SetScript("OnHide", ns.Undock)
 	ns.window = window
 
-	-- Tabs, with a line in the accent color under the open one
+	-- Tabs. The line under the open one is for the EllesmereUI look.
 	window.tabs = {}
 	for i, key in ipairs({ "favorites", "removed" }) do
 		local button = Button(window, "", 104, function()
@@ -682,8 +682,21 @@ function ns.Refresh()
 	end
 	window.tabs.favorites:SetText(("Shared (%d)"):format(shared))
 	window.tabs.removed:SetText(("Removed (%d)"):format(removed))
+	-- The open tab has a line with EllesmereUI. In the standard look it stays
+	-- lit, with white text.
+	local hasLine = ns.HasEllesmereLook()
 	for key, button in pairs(window.tabs) do
-		button.line:SetShown(key == tab)
+		local isOpen = key == tab
+		button.line:SetShown(hasLine and isOpen)
+		if not hasLine and isOpen then
+			button:LockHighlight()
+			button:SetNormalFontObject("GameFontHighlight")
+		else
+			button:UnlockHighlight()
+			if not hasLine then
+				button:SetNormalFontObject("GameFontNormal")
+			end
+		end
 	end
 	window.count:SetText(isDocked and ("%d shared favorites"):format(shared) or "Item")
 

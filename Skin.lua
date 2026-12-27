@@ -23,6 +23,11 @@ function ns.Accent()
 	return C_ClassColor.GetClassColor(class):GetRGB()
 end
 
+-- False in the game's standard look
+function ns.HasEllesmereLook()
+	return S ~= nil
+end
+
 function ns.WithAccent(painter)
 	table.insert(painters, painter)
 	painter(ns.Accent())
