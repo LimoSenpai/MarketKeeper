@@ -6,7 +6,7 @@ Changes since the last release go under Unreleased and become the release notes.
 
 - New window: search, an item's details at the side, and a **Removed** tab to put favorites back.
 - Each favorite has a switch per character at the side, so only the characters that need it get the star.
-- New button at the edge of the Auction House that opens your shared favorites docked beside it. Both keep clear of the tabs and panels of other addons there.
+- New tab at the edge of the Auction House that opens your shared favorites docked beside it. It pushes the tabs of other addons out instead of covering them, and only one panel is open at a time, as with Profession Shopping List.
 - New minimap button. Click it for the window, right-click it for the options, drag it to move it.
 - New options window: turn the buttons on or off, match EllesmereUI, or remove all shared favorites.
 - The window looks right with and without EllesmereUI, uses your class color, and closes with Escape.

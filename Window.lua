@@ -490,17 +490,10 @@ end
 
 local function PlaceWide()
 	window:ClearAllPoints()
-	window.dockX, window.dockY = nil, nil
 	if ns.db.left and ns.db.top then
 		window:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", ns.db.left, ns.db.top)
 	else
 		window:SetPoint("CENTER")
-	end
-end
-
-local function PlaceAtAuctionHouse()
-	if dockButton and ns.IsAuctionHouseOpen() then
-		ns.PlaceAtAuctionHouse(dockButton, ns.IsOpen() and isDocked and window or nil)
 	end
 end
 
@@ -524,7 +517,7 @@ local function Build()
 			PlaceWide()
 		end
 	end)
-	window:SetScript("OnHide", PlaceAtAuctionHouse)
+	window:SetScript("OnHide", ns.Undock)
 	ns.window = window
 
 	-- Tabs, with a line in the accent color under the open one
@@ -639,12 +632,13 @@ local function Open(docked)
 	Shape()
 	if docked then
 		tab = "favorites"
+		ns.Dock(window)
 	else
+		ns.Undock()
 		PlaceWide()
 	end
 	window.scroll:SetVerticalScroll(0)
 	window:Show()
-	PlaceAtAuctionHouse()
 	window:Raise()
 	ns.Refresh()
 end
@@ -725,36 +719,15 @@ end
 -------------------------------------------------------------------------------
 
 function ns.AddDockButton()
-	dockButton = CreateFrame("Button", nil, AuctionHouseFrame)
-	dockButton:SetSize(32, 32)
-	local back = CreateFrame("Frame", nil, dockButton)
-	back:SetFrameLevel(dockButton:GetFrameLevel())
-	back:SetAllPoints()
-	local edge = back:CreateTexture(nil, "BACKGROUND")
-	edge:SetColorTexture(0, 0, 0, 1)
-	edge:SetAllPoints()
-	ns.Style("boxes", back)
-	-- Above the box, which EUI paints
-	local front = CreateFrame("Frame", nil, dockButton)
-	front:SetAllPoints()
-	local icon = front:CreateTexture(nil, "ARTWORK")
-	icon:SetTexture("Interface\\AddOns\\MarketKeeper\\icon.tga")
-	icon:SetTexCoord(0.12, 0.88, 0.12, 0.88) -- Without its own frame, as there is one around it
-	icon:SetPoint("TOPLEFT", 1, -1)
-	icon:SetPoint("BOTTOMRIGHT", -1, 1)
-	local hover = dockButton:CreateTexture(nil, "HIGHLIGHT")
-	hover:SetColorTexture(1, 1, 1, 0.15)
-	hover:SetAllPoints()
-	dockButton:SetScript("OnClick", ns.ToggleDocked)
+	dockButton = ns.AddTab(ns.ToggleDocked)
 	Tooltip(dockButton, "MarketKeeper", "Shows your shared favorites beside the Auction House.")
-	dockButton:SetPoint("TOPLEFT", AuctionHouseFrame, "TOPRIGHT", 3, -30)
-	-- Other addons add their tabs after this one, and move them when they open a panel.
+	-- Other addons add their tabs after this one.
 	local wait = 0
-	dockButton:SetScript("OnUpdate", function(_, elapsed)
+	dockButton:HookScript("OnUpdate", function(_, elapsed)
 		wait = wait - elapsed
 		if wait <= 0 then
 			wait = 0.25
-			PlaceAtAuctionHouse()
+			ns.PlaceTab()
 		end
 	end)
 	dockButton:SetShown(ns.db.dockButton)
