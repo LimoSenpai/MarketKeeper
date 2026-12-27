@@ -81,13 +81,21 @@ local function Switch(parent, IsOn, SetOn)
 
 	function switch.Paint()
 		knob:ClearAllPoints()
+		local shade = 1
 		if IsOn() then
 			knob:SetPoint("RIGHT", -2, 0)
-			track:SetVertexColor(ns.Accent())
+			local r, g, b = ns.Accent()
+			track:SetVertexColor(r, g, b)
+			-- A white knob disappears on a very light color, such as Priest's
+			-- or Rogue's
+			if 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.85 then
+				shade = 0.15
+			end
 		else
 			knob:SetPoint("LEFT", 2, 0)
 			track:SetVertexColor(0.35, 0.35, 0.35)
 		end
+		knob:SetVertexColor(shade, shade, shade)
 	end
 	switch:SetScript("OnClick", function()
 		PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
