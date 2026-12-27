@@ -190,6 +190,23 @@ local function ProcessQueue()
 	end
 end
 
+-- True while the data of an item whose star has to change is still on its way
+local function RequestMissingItemData()
+	local isMissing = false
+	for _, list in ipairs({ db.favorites, db.removed }) do
+		for key in pairs(list) do
+			local itemKey = FromKey(key)
+			local isWanted = list == db.favorites and IsWantedBy(key, me)
+			if itemKey and C_AuctionHouse.IsFavoriteItem(itemKey) ~= isWanted
+				and not C_Item.IsItemDataCachedByID(itemKey.itemID) then
+				C_Item.RequestLoadItemDataByID(itemKey.itemID)
+				isMissing = true
+			end
+		end
+	end
+	return isMissing
+end
+
 -- isManual is set when the player asked for the sync and expects an answer.
 local function SyncWhenReady(attempt, isManual)
 	if not db.enabled then
@@ -214,6 +231,15 @@ local function SyncWhenReady(attempt, isManual)
 		else
 			Print("Could not sync because Auction House favorites did not finish loading.")
 		end
+		return
+	end
+
+	-- The game may not take a star for an item it has no data for yet, so ask for
+	-- the data first. After a few tries the sync goes on without it.
+	if attempt < 5 and RequestMissingItemData() then
+		C_Timer.After(1, function()
+			SyncWhenReady(attempt + 1, isManual)
+		end)
 		return
 	end
 
