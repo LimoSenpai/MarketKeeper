@@ -436,6 +436,7 @@ eventFrame:SetScript("OnEvent", function(_, event, ...)
 	if event == "ADDON_LOADED" then
 		local loadedAddon = ...
 		if loadedAddon == addonName then
+			local isNewUser = not WarbandAuctionFavoritesDB
 			WarbandAuctionFavoritesDB = WarbandAuctionFavoritesDB or {}
 			db = WarbandAuctionFavoritesDB
 			db.favorites = db.favorites or {}
@@ -455,6 +456,9 @@ eventFrame:SetScript("OnEvent", function(_, event, ...)
 			-- The angle is in degrees, counterclockwise from the right
 			db.minimap = db.minimap or { shown = true, angle = 200 }
 			ns.db = db
+			if isNewUser then
+				ns.SkipNews()
+			end
 			ns.StartSkin()
 			ns.CreateMinimapButton()
 
@@ -491,6 +495,7 @@ eventFrame:SetScript("OnEvent", function(_, event, ...)
 			realm = GetRealmName(),
 			class = select(2, UnitClass("player")),
 		}
+		ns.AnnounceNews()
 	elseif event == "AUCTION_HOUSE_SHOW" then
 		InstallAuctionHouseHooks()
 		if db and db.enabled then

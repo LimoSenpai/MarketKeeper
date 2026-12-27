@@ -4,6 +4,7 @@ Changes since the last release go under Unreleased and become the release notes.
 
 ## Unreleased
 
+- A "What's new" window shows the notes after an update. Open it again from the options.
 - Switches have a dark knob on very light class colors, such as Priest, so it stays visible.
 - Without EllesmereUI, the open tab stays lit with white text instead of getting an underline.
 - New window: search, an item's details at the side, and a **Removed** tab to put favorites back.

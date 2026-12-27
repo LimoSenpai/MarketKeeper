@@ -478,6 +478,11 @@ local function BuildOptions()
 	end)
 	options.purge:SetPoint("RIGHT", -10, 0)
 
+	count = count + 1
+	row = OptionRow(pane, count, "What's new", "The release notes.")
+	options.news = Button(row, "Release notes", 110, ns.ToggleNews)
+	options.news:SetPoint("RIGHT", -10, 0)
+
 	options:SetSize(340, 56 + count * 32)
 end
 
