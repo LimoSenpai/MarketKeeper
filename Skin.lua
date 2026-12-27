@@ -131,6 +131,73 @@ function paint.searches(search)
 	end
 end
 
+-- The "What's new" window that the LimoUI addons share. Whichever addon is first paints
+-- it, so this look is the same as theirs (CraftWright has the model).
+local painted = setmetatable({}, { __mode = "k" })
+
+local function Once(frame)
+	if not frame or painted[frame] then
+		return false
+	end
+	painted[frame] = true
+	return true
+end
+
+local function NewsPane(parent)
+	local pane = Layer(parent)
+	S.Panel(pane, { noBg = true })
+	local fill = Layer(pane):CreateTexture(nil, "BACKGROUND", nil, -3)
+	fill:SetColorTexture(0, 0, 0, 0.28)
+	fill:SetAllPoints()
+end
+
+local function NewsButton(button)
+	if button then
+		paint.buttons(button)
+	end
+end
+
+-- Called each time the window is laid out. It keeps the standard look without EUI.
+function ns.SkinNews(window)
+	if not S then
+		return
+	end
+	if Once(window) then
+		window.glowSize = 260
+		-- This window names its close button differently
+		window.CloseButton = window.CloseButton or window.ClosePanelButton
+		paint.windows(window)
+	end
+	local stage = window.Stage
+	if Once(stage) then
+		stage.Background:SetAlpha(0)
+		S.FadeNineSlice(stage.NineSlice)
+		NewsPane(stage)
+		ns.WithAccent(function(r, g, b)
+			stage.Title:SetTextColor(r, g, b)
+		end)
+		NewsButton(stage.Back)
+		NewsButton(stage.Next)
+		NewsButton(window.Older)
+		NewsButton(window.Newer)
+	end
+	-- What is new stays yellow. The same header can be another group in the next release.
+	for _, header in ipairs(window.headers) do
+		if not header.isNew then
+			header:SetTextColor(ns.Accent())
+		end
+	end
+	for _, list in ipairs({ window.rows, window.addonRows }) do
+		for _, row in ipairs(list) do
+			if Once(row) then
+				ns.WithAccent(function(r, g, b)
+					row.Selected:SetColorTexture(r, g, b, 0.15)
+				end)
+			end
+		end
+	end
+end
+
 -- The windows hand their parts over with this, before or after EUI is ready.
 function ns.Style(kind, part)
 	table.insert(parts[kind], part)
