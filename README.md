@@ -32,3 +32,7 @@ This addon syncs Blizzard Auction House favorites (the native item-star favorite
 ## Scope and limits
 
 Favorites are stored in account-wide `SavedVariables` and shared between characters on the same WoW account. This does not synchronize between separate WoW accounts or computers. Blizzard's maximum-favorites limit still applies; if the list exceeds it, the addon reports that some items could not be added.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
