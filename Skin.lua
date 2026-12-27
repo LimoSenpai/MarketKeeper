@@ -19,7 +19,8 @@ function ns.Accent()
 	if S then
 		return S.GetAccentColor()
 	end
-	return C_ClassColor.GetClassColor(select(2, UnitClass("player"))):GetRGB()
+	local _, class = UnitClass("player")
+	return C_ClassColor.GetClassColor(class):GetRGB()
 end
 
 function ns.WithAccent(painter)
