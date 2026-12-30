@@ -3,7 +3,7 @@
 local _, ns = ...
 
 local SIDE = 8
-local WIDE_WIDTH, WIDE_HEIGHT = 650, 500
+local WIDE_WIDTH, WIDE_HEIGHT = 700, 500
 local DOCKED_WIDTH = 290
 local PANEL_WIDTH = 226 -- The side panel
 local HEADER_HEIGHT, ROW_HEIGHT = 27, 27
@@ -16,8 +16,9 @@ local QUESTION_MARK = "Interface\\Icons\\INV_Misc_QuestionMark"
 local window, options -- Made when they are first opened
 local dockButton
 local isDocked = false
-local tab = "favorites" -- Or "removed", like the lists in the saved settings
+local tab = "favorites" -- Or "removed" or "tracked", like the lists in the saved settings
 local picked -- The key of the item in the side panel
+local isDetail = false -- Docked: a tracked item's panel is open in place of the list
 local rows = {}
 local requested = {}
 
@@ -182,6 +183,15 @@ local function ReadItems(list)
 	return items
 end
 
+-- Tracked items are saved by item ID, the favorites by their whole key.
+local function TrackedList()
+	local list = {}
+	for itemID in pairs(ns.TrackedItems()) do
+		list[("%d:0:0:0"):format(itemID)] = true
+	end
+	return list
+end
+
 local function ShowQuality(texture, atlas)
 	texture:SetShown(atlas ~= nil)
 	if atlas then
@@ -230,7 +240,7 @@ local function MakeRow(parent)
 	end
 	row:SetScript("OnEnter", function(self)
 		if isDocked then
-			self.remove:Show()
+			self.remove:SetShown(tab ~= "tracked")
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 			GameTooltip:SetItemByID(self.itemID)
 			GameTooltip:Show()
@@ -238,8 +248,10 @@ local function MakeRow(parent)
 	end)
 	row:SetScript("OnLeave", Leave)
 	row:SetScript("OnClick", function(self)
-		if not isDocked then
+		if not isDocked or tab == "tracked" then
 			picked = self.favoriteKey
+			isDetail = isDocked
+			GameTooltip_Hide()
 			ns.Refresh()
 		end
 	end)
@@ -253,7 +265,8 @@ end
 
 local function PaintList(items)
 	local width = isDocked and DOCKED_WIDTH - 2 * SIDE - 22 or WIDE_WIDTH - 3 * SIDE - PANEL_WIDTH - 22
-	local nameWidth = width - 35 - 22 - (isDocked and 24 or 6)
+	local columns = tab == "tracked" and (isDocked and 60 or 110)
+	local nameWidth = width - 35 - 22 - (columns or isDocked and 24 or 6)
 	window.content:SetWidth(width)
 
 	local y = 0
@@ -268,7 +281,8 @@ local function PaintList(items)
 		row.name:SetWidth(nameWidth)
 		row.name:SetText(item.name)
 		-- Gray when this character doesn't get it
-		row.name:SetTextColor(unpack(ns.IsWantedBy(item.key) and WHITE or GRAY))
+		row.name:SetTextColor(unpack((tab == "tracked" or ns.IsWantedBy(item.key)) and WHITE or GRAY))
+		ns.PaintTrackRow(row, tab == "tracked" and item.itemID or nil, isDocked)
 		row.quality:SetPoint("LEFT", row.name, "LEFT", math.min(row.name:GetStringWidth() or 0, nameWidth) + 5, 0)
 		ShowQuality(row.quality, item.quality)
 		row.selected:SetShown(not isDocked and item.key == picked)
@@ -493,9 +507,33 @@ local NEWS = {
 	end,
 }
 
-local pageOptions = { DOCK, MINIMAP, PURGE, NEWS }
+local TRACK = {
+	type = "switch",
+	name = "Also track starred favorites",
+	tooltip = "Tracks the price of every shared favorite. Off: only the items you choose are tracked.",
+	get = function()
+		return ns.db.trackFavorites
+	end,
+	set = function(on)
+		ns.SetTrackFavorites(on)
+	end,
+}
+
+local ALERTS = {
+	type = "switch",
+	name = "Price alerts",
+	tooltip = "A chat message and a sound when a tracked item is cheaper than the price you set.",
+	get = function()
+		return ns.db.priceAlerts
+	end,
+	set = function(on)
+		ns.db.priceAlerts = on
+	end,
+}
+
+local pageOptions = { DOCK, MINIMAP, TRACK, ALERTS, PURGE, NEWS }
 if EllesmereUI then
-	table.insert(pageOptions, 3, MATCH)
+	table.insert(pageOptions, 5, MATCH)
 end
 
 -- LimoUI reads this when it opens the page. It needs nothing from LimoUI itself.
@@ -530,6 +568,8 @@ local function BuildOptions()
 
 	options.dock = Add(DOCK)
 	options.minimap = Add(MINIMAP)
+	options.track = Add(TRACK)
+	options.alerts = Add(ALERTS)
 	if ns.hasEllesmereUI then
 		options.match = Add(MATCH, ns.SetMatchEllesmereUI)
 	end
@@ -570,6 +610,7 @@ end
 
 local function SetTab(key)
 	tab = key
+	isDetail = false
 	window.scroll:SetVerticalScroll(0)
 	ns.Refresh()
 end
@@ -593,7 +634,7 @@ local function Build()
 
 	-- Tabs. The line under the open one is for the EllesmereUI look.
 	window.tabs = {}
-	for i, key in ipairs({ "favorites", "removed" }) do
+	for i, key in ipairs({ "favorites", "removed", "tracked" }) do
 		local button = Button(window, "", 104, function()
 			SetTab(key)
 		end)
@@ -612,8 +653,8 @@ local function Build()
 	end
 
 	window.search = CreateFrame("EditBox", nil, window, "SearchBoxTemplate")
-	window.search:SetSize(150, 22)
-	window.search:SetPoint("TOPLEFT", SIDE + 226, -35)
+	window.search:SetSize(140, 22)
+	window.search:SetPoint("TOPLEFT", SIDE + 334, -35)
 	window.search:SetAutoFocus(false)
 	window.search:HookScript("OnTextChanged", function()
 		window.scroll:SetVerticalScroll(0)
@@ -628,6 +669,7 @@ local function Build()
 	picture:SetTexture(ns.MEDIA .. "options.png")
 	picture:SetAllPoints()
 	cog:SetScript("OnClick", ns.ToggleOptions)
+	window.cog = cog
 	Tooltip(cog, "Options")
 
 	window.sync = Switch(window, function()
@@ -668,13 +710,37 @@ local function Build()
 	Tooltip(window.capture, "Capture visible", "Shares the favorites in the results that the Auction House shows now.")
 	window.state = Text(window, nil, GRAY)
 	window.state:SetPoint("BOTTOMLEFT", 12, 13)
+	ns.BuildTrackPanel(window, { Text = Text, Button = Button, Pane = Pane, Icon = Icon }, PANEL_WIDTH)
+	local back = Button(window.trackPanel, "Back", 80, function()
+		isDetail = false
+		ns.Refresh()
+	end)
+	back:SetPoint("BOTTOMLEFT", 12, 12)
+	window.trackPanel.back = back
 	window:Hide()
 end
 
 local function Shape()
 	window:SetSize(isDocked and DOCKED_WIDTH or WIDE_WIDTH, isDocked and AuctionHouseFrame:GetHeight() or WIDE_HEIGHT)
-	for _, button in pairs(window.tabs) do
-		button:SetShown(not isDocked)
+	-- Docked, there is no room for the Removed tab.
+	local x = SIDE
+	for _, key in ipairs({ "favorites", "removed", "tracked" }) do
+		local button = window.tabs[key]
+		local width = isDocked and (DOCKED_WIDTH - 2 * SIDE - 4) / 2 or 104
+		button:SetShown(not isDocked or key ~= "removed")
+		if button:IsShown() then
+			button:SetWidth(width)
+			button:ClearAllPoints()
+			button:SetPoint("TOPLEFT", x, -34)
+			x = x + width + 4
+		end
+	end
+	window.trackPanel:ClearAllPoints()
+	if isDocked then
+		window.trackPanel:SetPoint("TOPLEFT", SIDE, -92)
+		window.trackPanel:SetPoint("BOTTOMRIGHT", -SIDE, FOOTER)
+	else
+		window.trackPanel:SetAllPoints(window.panel)
 	end
 	window.search:SetShown(not isDocked)
 	window.panel:SetShown(not isDocked)
@@ -683,9 +749,11 @@ local function Shape()
 	window.sync:ClearAllPoints()
 	window.syncLabel:ClearAllPoints()
 	window.pane:ClearAllPoints()
-	window.pane:SetPoint("TOPLEFT", SIDE, -66)
+	window.cog:ClearAllPoints()
+	window.cog:SetPoint("TOPRIGHT", -SIDE - 4, isDocked and -66 or -38)
+	window.pane:SetPoint("TOPLEFT", SIDE, isDocked and -92 or -66)
 	if isDocked then
-		window.sync:SetPoint("TOPLEFT", 12, -38)
+		window.sync:SetPoint("TOPLEFT", 12, -66)
 		window.syncLabel:SetPoint("LEFT", window.sync, "RIGHT", 8, 0)
 		window.pane:SetPoint("BOTTOMRIGHT", -SIDE, FOOTER)
 	else
@@ -700,9 +768,12 @@ local function Open(docked)
 		Build()
 	end
 	isDocked = docked
+	isDetail = false
+	if docked and tab == "removed" then
+		tab = "favorites"
+	end
 	Shape()
 	if docked then
-		tab = "favorites"
 		ns.Dock(window)
 	else
 		ns.Undock()
@@ -724,9 +795,22 @@ function ns.Refresh()
 		return
 	end
 	window.sync.Paint()
-	window.state:SetText(ns.SyncState())
+	local isTracked = tab == "tracked"
+	local tracked = TrackedList()
+	window.panel:SetShown(not isDocked and not isTracked)
+	window.drop:SetShown(isTracked)
+	window.priceHeader:SetShown(isTracked)
+	window.priceHeader:ClearAllPoints()
+	window.priceHeader:SetPoint("TOPRIGHT", isDocked and -26 or -74, -8)
+	window.changeHeader:SetShown(isTracked and not isDocked)
+	window.check:SetShown(isTracked)
+	window.export:SetShown(isTracked and ns.CanMakeShoppingList())
+	window.check:SetEnabled(ns.IsAuctionHouseOpen())
+	window.syncNow:SetShown(not isTracked)
+	window.capture:SetShown(not isTracked)
+	window.scroll:SetPoint("BOTTOMRIGHT", -20, isTracked and 44 or 3)
 
-	local all = ReadItems(ns.db[tab])
+	local all = ReadItems(isTracked and tracked or ns.db[tab])
 	local search = isDocked and "" or (window.search:GetText() or ""):trim():lower()
 	local items, chosen = {}, nil
 	for _, item in ipairs(all) do
@@ -737,10 +821,20 @@ function ns.Refresh()
 			end
 		end
 	end
-	if not isDocked then
+	-- The panel of the docked view closes when its item is no longer tracked.
+	isDetail = isDetail and isDocked and isTracked and chosen ~= nil
+	window.trackPanel:SetShown(isTracked and (not isDocked or isDetail))
+	window.pane:SetShown(not isDetail)
+	if isDetail then
+		ns.PaintTrackPanel(chosen, true)
+	elseif not isDocked then
 		chosen = chosen or items[1]
 		picked = chosen and chosen.key
-		PaintPanel(chosen)
+		if isTracked then
+			ns.PaintTrackPanel(chosen)
+		else
+			PaintPanel(chosen)
+		end
 	end
 	PaintList(items)
 
@@ -753,6 +847,19 @@ function ns.Refresh()
 	end
 	window.tabs.favorites:SetText(("Shared (%d)"):format(shared))
 	window.tabs.removed:SetText(("Removed (%d)"):format(removed))
+	local trackedCount, below = 0, 0
+	for itemID in pairs(ns.TrackedItems()) do
+		trackedCount = trackedCount + 1
+		below = below + (ns.IsBelowAlert(itemID) and 1 or 0)
+	end
+	window.tabs.tracked:SetText(("Tracked (%d)"):format(trackedCount))
+	if not isTracked then
+		window.state:SetText(ns.SyncState())
+	elseif below > 0 then
+		window.state:SetText(below == 1 and "1 item is below your price" or ("%d items are below your price"):format(below))
+	else
+		window.state:SetText("Prices update at the Auction House")
+	end
 	-- The open tab has a line with EllesmereUI. In the standard look it stays
 	-- lit, with white text.
 	local hasLine = ns.HasEllesmereLook()
@@ -769,11 +876,17 @@ function ns.Refresh()
 			end
 		end
 	end
-	window.count:SetText(isDocked and ("%d shared favorites"):format(shared) or "Item")
+	if not isDocked or isTracked then
+		window.count:SetText("Item")
+	else
+		window.count:SetText(("%d shared favorites"):format(shared))
+	end
 
 	window.empty:SetShown(#items == 0)
 	if #all > 0 then
 		window.empty:SetText("Nothing matches your search.")
+	elseif isTracked then
+		window.empty:SetText("Nothing tracked yet. Drag an item onto the box below, or use Track price on its page at the Auction House.")
 	elseif tab == "removed" then
 		window.empty:SetText("Nothing removed.")
 	else
