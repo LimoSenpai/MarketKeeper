@@ -57,7 +57,8 @@ local function OnDragStart(self)
 	self:SetScript("OnUpdate", FollowCursor)
 end
 
-local function OnClick(_, mouseButton)
+-- A click on the minimap button, or on the entry in a data broker bar
+function ns.LauncherClick(_, mouseButton)
 	GameTooltip:Hide()
 	if mouseButton == "RightButton" then
 		ns.ToggleOptions()
@@ -66,14 +67,18 @@ local function OnClick(_, mouseButton)
 	end
 end
 
+function ns.AddLauncherTooltip(tooltip)
+	tooltip:AddLine("Click: open or close the window")
+	tooltip:AddLine("Right-click: open or close the options")
+end
+
 local function OnEnter(self)
 	if self:GetScript("OnUpdate") then
 		return -- Being dragged
 	end
 	GameTooltip:SetOwner(self, "ANCHOR_LEFT")
 	GameTooltip:SetText("MarketKeeper", 1, 1, 1)
-	GameTooltip:AddLine("Click: open or close the window")
-	GameTooltip:AddLine("Right-click: open or close the options")
+	ns.AddLauncherTooltip(GameTooltip)
 	if not IsPlacedByEllesmereUI() then
 		GameTooltip:AddLine("Drag: move this button")
 	end
@@ -121,7 +126,7 @@ function ns.CreateMinimapButton()
 	border:SetSize(50, 50)
 	border:SetPoint("TOPLEFT")
 
-	button:SetScript("OnClick", OnClick)
+	button:SetScript("OnClick", ns.LauncherClick)
 	button:SetScript("OnEnter", OnEnter)
 	button:SetScript("OnLeave", GameTooltip_Hide)
 	button:SetScript("OnDragStart", OnDragStart)

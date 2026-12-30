@@ -21,6 +21,10 @@ The addon learns favorites when you star or unstar them through the native Aucti
 
 **Remove all** only includes favorites already tracked in the shared list, plus favorites visible in current results at the time of confirmation. Since the Auction House does not expose a complete favorites list to addons, favorites the addon has not captured cannot be removed remotely.
 
+With the LimoUI addon installed, MarketKeeper's settings are a page in its window. LimoUI is not needed.
+
+MarketKeeper also has an entry for data broker bars, such as EllesmereUI DataBars.
+
 ## Prices
 
 MarketKeeper notes the lowest Auction House price of every item you see there: search results, the auctions of a single item, and full scans that another addon starts. Prices are kept per realm, and caged pets are left out.

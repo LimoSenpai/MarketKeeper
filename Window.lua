@@ -433,6 +433,80 @@ local function OptionRow(pane, index, label, explanation)
 	return row
 end
 
+-- What the options are, for our own window and for the page in LimoUI
+local DOCK = {
+	type = "switch",
+	name = "Button on the Auction House",
+	tooltip = "A button at the right edge of the Auction House that opens your shared favorites beside it.",
+	get = function()
+		return ns.db.dockButton
+	end,
+	set = function(on)
+		ns.db.dockButton = on
+		if dockButton then
+			dockButton:SetShown(on)
+		end
+	end,
+}
+local MINIMAP = {
+	type = "switch",
+	name = "Minimap button",
+	tooltip = "Click it to open MarketKeeper, right-click it for these options, and drag it to move it.",
+	get = function()
+		return ns.db.minimap.shown
+	end,
+	set = function(on)
+		ns.db.minimap.shown = on
+		ns.UpdateMinimapButton()
+	end,
+}
+local MATCH = {
+	type = "switch",
+	name = "Match EllesmereUI",
+	tooltip = "Turn this off for the game's standard look. Needs a reload.",
+	reload = true, -- LimoUI then offers the reload
+	get = function()
+		return ns.db.matchEllesmereUI
+	end,
+	set = function(on)
+		ns.db.matchEllesmereUI = on
+	end,
+}
+local PURGE = {
+	type = "button",
+	name = "Remove all shared favorites",
+	tooltip = "Takes the stars off on all your characters. Asks you first.",
+	text = "Remove all",
+	width = 90,
+	onClick = function()
+		StaticPopup_Show("MARKETKEEPER_PURGE")
+	end,
+}
+local NEWS = {
+	type = "button",
+	name = "What's new",
+	tooltip = "The release notes.",
+	text = "Release notes",
+	width = 110,
+	onClick = function()
+		ns.ToggleNews()
+	end,
+}
+
+local pageOptions = { DOCK, MINIMAP, PURGE, NEWS }
+if EllesmereUI then
+	table.insert(pageOptions, 3, MATCH)
+end
+
+-- LimoUI reads this when it opens the page. It needs nothing from LimoUI itself.
+LimoUIPages = LimoUIPages or {}
+LimoUIPages.MarketKeeper = {
+	open = function()
+		ns.Toggle()
+	end,
+	groups = { { title = "Options", options = pageOptions } },
+}
+
 local function BuildOptions()
 	options = Window("MarketKeeperOptions", "MarketKeeper options", "DIALOG", 100)
 	options:SetPoint("CENTER")
@@ -440,53 +514,37 @@ local function BuildOptions()
 	pane:SetPoint("TOPLEFT", SIDE, -34)
 	pane:SetPoint("BOTTOMRIGHT", -SIDE, 10)
 
-	local count = 1
-	local row = OptionRow(pane, count, "Button on the Auction House", "A button at the right edge of the Auction House that opens your shared favorites beside it.")
-	options.dock = Switch(row, function()
-		return ns.db.dockButton
-	end, function(on)
-		ns.db.dockButton = on
-		if dockButton then
-			dockButton:SetShown(on)
-		end
-	end)
-	options.dock:SetPoint("RIGHT", -10, 0)
-
-	count = count + 1
-	row = OptionRow(pane, count, "Minimap button", "Click it to open MarketKeeper, right-click it for these options, and drag it to move it.")
-	options.minimap = Switch(row, function()
-		return ns.db.minimap.shown
-	end, function(on)
-		ns.db.minimap.shown = on
-		ns.UpdateMinimapButton()
-	end)
-	options.minimap:SetPoint("RIGHT", -10, 0)
-
-	if ns.hasEllesmereUI then
+	local count = 0
+	local function Add(option, set)
 		count = count + 1
-		row = OptionRow(pane, count, "Match EllesmereUI", "Turn this off for the game's standard look. Needs a reload.")
-		options.match = Switch(row, function()
-			return ns.db.matchEllesmereUI
-		end, ns.SetMatchEllesmereUI)
-		options.match:SetPoint("RIGHT", -10, 0)
+		local row = OptionRow(pane, count, option.name, option.tooltip)
+		local control
+		if option.type == "switch" then
+			control = Switch(row, option.get, set or option.set)
+		else
+			control = Button(row, option.text, option.width, option.onClick)
+		end
+		control:SetPoint("RIGHT", -10, 0)
+		return control
 	end
 
-	count = count + 1
-	row = OptionRow(pane, count, "Remove all shared favorites", "Takes the stars off on all your characters. Asks you first.")
-	options.purge = Button(row, "Remove all", 90, function()
-		StaticPopup_Show("MARKETKEEPER_PURGE")
-	end)
-	options.purge:SetPoint("RIGHT", -10, 0)
-
-	count = count + 1
-	row = OptionRow(pane, count, "What's new", "The release notes.")
-	options.news = Button(row, "Release notes", 110, ns.ToggleNews)
-	options.news:SetPoint("RIGHT", -10, 0)
+	options.dock = Add(DOCK)
+	options.minimap = Add(MINIMAP)
+	if ns.hasEllesmereUI then
+		options.match = Add(MATCH, ns.SetMatchEllesmereUI)
+	end
+	options.purge = Add(PURGE)
+	options.news = Add(NEWS)
 
 	options:SetSize(340, 56 + count * 32)
 end
 
+-- With LimoUI installed, the options are a page in its window.
 function ns.ToggleOptions()
+	if LimoUI_TogglePage then
+		LimoUI_TogglePage("MarketKeeper") -- Also closes it again
+		return
+	end
 	if options then
 		options:SetShown(not options:IsShown())
 	else

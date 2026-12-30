@@ -487,6 +487,7 @@ eventFrame:SetScript("OnEvent", function(_, event, ...)
 			end
 			ns.StartSkin()
 			ns.CreateMinimapButton()
+			ns.CreateBroker()
 
 			hooksecurefunc(C_AuctionHouse, "SetFavoriteItem", function(itemKey, isFavorite)
 				if isApplying then
