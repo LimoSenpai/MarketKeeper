@@ -165,7 +165,8 @@ function ns.BuildTrackPanel(window, parts, width)
 	end
 
 	local graph = CreateFrame("Frame", nil, panel)
-	graph.width = width - 24
+	panel.wideWidth, panel.dockedWidth = width - 24, 250
+	graph.width = panel.wideWidth
 	graph:SetSize(graph.width, GRAPH_HEIGHT)
 	graph:SetPoint("TOPLEFT", 12, -126)
 	local back = graph:CreateTexture(nil, "BACKGROUND")
@@ -185,7 +186,7 @@ function ns.BuildTrackPanel(window, parts, width)
 
 	panel.belowLabel = ui.Text(panel)
 	panel.belowLabel:SetPoint("TOPLEFT", 12, -266)
-	panel.belowLabel:SetText("Tell me below")
+	panel.belowLabel:SetText("Alert below")
 	panel.below = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
 	panel.below:SetSize(84, 20)
 	panel.below:SetPoint("TOPRIGHT", -12, -261)
@@ -256,10 +257,20 @@ function ns.BuildTrackPanel(window, parts, width)
 
 	window.check = ui.Button(window, "Check prices", 110, ns.CheckPrices)
 	window.check:SetPoint("BOTTOMRIGHT", -8, 8)
+
+	window.export = ui.Button(window, "Make shopping list", 140, ns.MakeShoppingList)
+	window.export:SetPoint("RIGHT", window.check, "LEFT", -6, 0)
+	window.export:HookScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText("Make shopping list", 1, 1, 1)
+		GameTooltip:AddLine("Puts all tracked items in the Auctionator shopping list \"MarketKeeper\". A list of that name is replaced.", nil, nil, nil, true)
+		GameTooltip:Show()
+	end)
+	window.export:HookScript("OnLeave", GameTooltip_Hide)
 end
 
 -- The price, the change and the mark for an alert, on a row of the list
-function ns.PaintTrackRow(row, itemID)
+function ns.PaintTrackRow(row, itemID, isNarrow)
 	if not row.price then
 		row.change = ui.Text(row)
 		row.change:SetPoint("RIGHT", -6, 0)
@@ -273,12 +284,14 @@ function ns.PaintTrackRow(row, itemID)
 		row.hit:SetWidth(3)
 	end
 	row.price:SetShown(itemID ~= nil)
-	row.change:SetShown(itemID ~= nil)
+	row.change:SetShown(itemID ~= nil and not isNarrow)
 	row.hit:SetShown(itemID ~= nil and ns.IsBelowAlert(itemID))
 	if not itemID then
 		return
 	end
 
+	row.price:ClearAllPoints()
+	row.price:SetPoint("RIGHT", isNarrow and -6 or -54, 0)
 	local r, g, b = ns.Accent()
 	row.hit:SetColorTexture(r, g, b, 1)
 	local price = MarketKeeper.GetPrice(itemID)
@@ -288,7 +301,18 @@ function ns.PaintTrackRow(row, itemID)
 	row.change:SetTextColor(unpack(change and (change > 0 and RED or change < 0 and GREEN) or GRAY))
 end
 
-function ns.PaintTrackPanel(item)
+-- isDocked: the panel takes the whole narrow window, with a way back to the list.
+function ns.PaintTrackPanel(item, isDocked)
+	panel.graph.width = isDocked and panel.dockedWidth or panel.wideWidth
+	panel.graph:SetWidth(panel.graph.width)
+	panel.back:SetShown(isDocked == true)
+	panel.action:SetWidth(isDocked and 160 or panel.wideWidth)
+	panel.action:ClearAllPoints()
+	if isDocked then
+		panel.action:SetPoint("BOTTOMRIGHT", -12, 12)
+	else
+		panel.action:SetPoint("BOTTOM", 0, 12)
+	end
 	local itemID = item and item.itemID
 	shown = itemID
 	if panel.below.itemID ~= itemID and panel.below:HasFocus() then

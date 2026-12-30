@@ -27,7 +27,7 @@ MarketKeeper also has an entry for data broker bars, such as EllesmereUI DataBar
 
 ## Price tracking
 
-On the **Tracked** tab of `/marketkeeper`, follow the price of items you choose. Add one with **Track price** on its page at the Auction House, or drag it onto the tab. Set **Tell me below** to get a message when it is cheaper. Prices update only while you are at the Auction House; **Check prices** looks up all tracked items at once.
+On the **Tracked** tab of `/marketkeeper`, follow the price of items you choose. Add one with **Track price** on its page at the Auction House, or drag it onto the tab. Set **Alert below** to get a message when it is cheaper. The narrow view at the Auction House has the list too; click an item there for its graph and alert. Prices update only while you are at the Auction House; **Check prices** looks up all tracked items at once. With Auctionator installed, **Make shopping list** puts them in its shopping list "MarketKeeper".
 
 ## Prices
 

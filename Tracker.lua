@@ -258,6 +258,60 @@ function ns.CheckPrices()
 	C_AuctionHouse.SearchForItemKeys(itemKeys, { { sortOrder = Enum.AuctionHouseSortOrder.Name, reverseSort = false } })
 end
 
+function ns.CanMakeShoppingList()
+	local api = Auctionator and Auctionator.API and Auctionator.API.v1
+	return api ~= nil and api.CreateShoppingList ~= nil and api.ConvertToSearchString ~= nil
+end
+
+-- The quality that tells two items of the same name apart, or nil
+local function Tier(itemID)
+	local api = C_TradeSkillUI
+	return api and api.GetItemReagentQualityByItemInfo and api.GetItemReagentQualityByItemInfo(itemID)
+end
+
+-- All tracked items as exact searches in an Auctionator shopping list
+function ns.MakeShoppingList()
+	if not ns.CanMakeShoppingList() then
+		return
+	end
+	local api = Auctionator.API.v1
+
+	local items, missing = {}, 0
+	for itemID in pairs(ns.TrackedItems()) do
+		local name = C_Item.GetItemInfo(itemID)
+		if name then
+			table.insert(items, { name = name, tier = Tier(itemID) })
+		else
+			missing = missing + 1 -- The window asks for it, so a second click has it
+		end
+	end
+	table.sort(items, function(left, right)
+		if left.name ~= right.name then
+			return left.name < right.name
+		end
+		return (left.tier or 0) < (right.tier or 0)
+	end)
+	if #items == 0 then
+		Print("No tracked items to put in a list yet.")
+		return
+	end
+
+	local searches = {}
+	for _, item in ipairs(items) do
+		table.insert(searches, api.ConvertToSearchString("MarketKeeper", {
+			searchString = item.name,
+			isExact = true,
+			tier = item.tier,
+		}))
+	end
+	api.CreateShoppingList("MarketKeeper", "MarketKeeper", searches)
+
+	Print(("Auctionator list \"MarketKeeper\" now has %d items."):format(#searches))
+	if missing > 0 then
+		Print(("%d items are still loading. Click again to add them."):format(missing))
+	end
+end
+
 local function TrackButton(page)
 	local anchor = page.ItemDisplay or (page.BuyDisplay and page.BuyDisplay.ItemDisplay) or page
 	local button = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")

@@ -18,6 +18,7 @@ local dockButton
 local isDocked = false
 local tab = "favorites" -- Or "removed" or "tracked", like the lists in the saved settings
 local picked -- The key of the item in the side panel
+local isDetail = false -- Docked: a tracked item's panel is open in place of the list
 local rows = {}
 local requested = {}
 
@@ -239,7 +240,7 @@ local function MakeRow(parent)
 	end
 	row:SetScript("OnEnter", function(self)
 		if isDocked then
-			self.remove:Show()
+			self.remove:SetShown(tab ~= "tracked")
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 			GameTooltip:SetItemByID(self.itemID)
 			GameTooltip:Show()
@@ -247,8 +248,10 @@ local function MakeRow(parent)
 	end)
 	row:SetScript("OnLeave", Leave)
 	row:SetScript("OnClick", function(self)
-		if not isDocked then
+		if not isDocked or tab == "tracked" then
 			picked = self.favoriteKey
+			isDetail = isDocked
+			GameTooltip_Hide()
 			ns.Refresh()
 		end
 	end)
@@ -262,7 +265,8 @@ end
 
 local function PaintList(items)
 	local width = isDocked and DOCKED_WIDTH - 2 * SIDE - 22 or WIDE_WIDTH - 3 * SIDE - PANEL_WIDTH - 22
-	local nameWidth = width - 35 - 22 - (isDocked and 24 or tab == "tracked" and 110 or 6)
+	local columns = tab == "tracked" and (isDocked and 60 or 110)
+	local nameWidth = width - 35 - 22 - (columns or isDocked and 24 or 6)
 	window.content:SetWidth(width)
 
 	local y = 0
@@ -278,7 +282,7 @@ local function PaintList(items)
 		row.name:SetText(item.name)
 		-- Gray when this character doesn't get it
 		row.name:SetTextColor(unpack((tab == "tracked" or ns.IsWantedBy(item.key)) and WHITE or GRAY))
-		ns.PaintTrackRow(row, tab == "tracked" and item.itemID or nil)
+		ns.PaintTrackRow(row, tab == "tracked" and item.itemID or nil, isDocked)
 		row.quality:SetPoint("LEFT", row.name, "LEFT", math.min(row.name:GetStringWidth() or 0, nameWidth) + 5, 0)
 		ShowQuality(row.quality, item.quality)
 		row.selected:SetShown(not isDocked and item.key == picked)
@@ -606,6 +610,7 @@ end
 
 local function SetTab(key)
 	tab = key
+	isDetail = false
 	window.scroll:SetVerticalScroll(0)
 	ns.Refresh()
 end
@@ -664,6 +669,7 @@ local function Build()
 	picture:SetTexture(ns.MEDIA .. "options.png")
 	picture:SetAllPoints()
 	cog:SetScript("OnClick", ns.ToggleOptions)
+	window.cog = cog
 	Tooltip(cog, "Options")
 
 	window.sync = Switch(window, function()
@@ -705,13 +711,36 @@ local function Build()
 	window.state = Text(window, nil, GRAY)
 	window.state:SetPoint("BOTTOMLEFT", 12, 13)
 	ns.BuildTrackPanel(window, { Text = Text, Button = Button, Pane = Pane, Icon = Icon }, PANEL_WIDTH)
+	local back = Button(window.trackPanel, "Back", 80, function()
+		isDetail = false
+		ns.Refresh()
+	end)
+	back:SetPoint("BOTTOMLEFT", 12, 12)
+	window.trackPanel.back = back
 	window:Hide()
 end
 
 local function Shape()
 	window:SetSize(isDocked and DOCKED_WIDTH or WIDE_WIDTH, isDocked and AuctionHouseFrame:GetHeight() or WIDE_HEIGHT)
-	for _, button in pairs(window.tabs) do
-		button:SetShown(not isDocked)
+	-- Docked, there is no room for the Removed tab.
+	local x = SIDE
+	for _, key in ipairs({ "favorites", "removed", "tracked" }) do
+		local button = window.tabs[key]
+		local width = isDocked and (DOCKED_WIDTH - 2 * SIDE - 4) / 2 or 104
+		button:SetShown(not isDocked or key ~= "removed")
+		if button:IsShown() then
+			button:SetWidth(width)
+			button:ClearAllPoints()
+			button:SetPoint("TOPLEFT", x, -34)
+			x = x + width + 4
+		end
+	end
+	window.trackPanel:ClearAllPoints()
+	if isDocked then
+		window.trackPanel:SetPoint("TOPLEFT", SIDE, -92)
+		window.trackPanel:SetPoint("BOTTOMRIGHT", -SIDE, FOOTER)
+	else
+		window.trackPanel:SetAllPoints(window.panel)
 	end
 	window.search:SetShown(not isDocked)
 	window.panel:SetShown(not isDocked)
@@ -720,9 +749,11 @@ local function Shape()
 	window.sync:ClearAllPoints()
 	window.syncLabel:ClearAllPoints()
 	window.pane:ClearAllPoints()
-	window.pane:SetPoint("TOPLEFT", SIDE, -66)
+	window.cog:ClearAllPoints()
+	window.cog:SetPoint("TOPRIGHT", -SIDE - 4, isDocked and -66 or -38)
+	window.pane:SetPoint("TOPLEFT", SIDE, isDocked and -92 or -66)
 	if isDocked then
-		window.sync:SetPoint("TOPLEFT", 12, -38)
+		window.sync:SetPoint("TOPLEFT", 12, -66)
 		window.syncLabel:SetPoint("LEFT", window.sync, "RIGHT", 8, 0)
 		window.pane:SetPoint("BOTTOMRIGHT", -SIDE, FOOTER)
 	else
@@ -737,9 +768,12 @@ local function Open(docked)
 		Build()
 	end
 	isDocked = docked
+	isDetail = false
+	if docked and tab == "removed" then
+		tab = "favorites"
+	end
 	Shape()
 	if docked then
-		tab = "favorites"
 		ns.Dock(window)
 	else
 		ns.Undock()
@@ -764,11 +798,13 @@ function ns.Refresh()
 	local isTracked = tab == "tracked"
 	local tracked = TrackedList()
 	window.panel:SetShown(not isDocked and not isTracked)
-	window.trackPanel:SetShown(isTracked)
 	window.drop:SetShown(isTracked)
 	window.priceHeader:SetShown(isTracked)
-	window.changeHeader:SetShown(isTracked)
+	window.priceHeader:ClearAllPoints()
+	window.priceHeader:SetPoint("TOPRIGHT", isDocked and -26 or -74, -8)
+	window.changeHeader:SetShown(isTracked and not isDocked)
 	window.check:SetShown(isTracked)
+	window.export:SetShown(isTracked and ns.CanMakeShoppingList())
 	window.check:SetEnabled(ns.IsAuctionHouseOpen())
 	window.syncNow:SetShown(not isTracked)
 	window.capture:SetShown(not isTracked)
@@ -785,7 +821,13 @@ function ns.Refresh()
 			end
 		end
 	end
-	if not isDocked then
+	-- The panel of the docked view closes when its item is no longer tracked.
+	isDetail = isDetail and isDocked and isTracked and chosen ~= nil
+	window.trackPanel:SetShown(isTracked and (not isDocked or isDetail))
+	window.pane:SetShown(not isDetail)
+	if isDetail then
+		ns.PaintTrackPanel(chosen, true)
+	elseif not isDocked then
 		chosen = chosen or items[1]
 		picked = chosen and chosen.key
 		if isTracked then
@@ -834,7 +876,11 @@ function ns.Refresh()
 			end
 		end
 	end
-	window.count:SetText(isDocked and ("%d shared favorites"):format(shared) or "Item")
+	if not isDocked or isTracked then
+		window.count:SetText("Item")
+	else
+		window.count:SetText(("%d shared favorites"):format(shared))
+	end
 
 	window.empty:SetShown(#items == 0)
 	if #all > 0 then
