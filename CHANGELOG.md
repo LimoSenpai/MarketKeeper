@@ -4,6 +4,7 @@ Changes since the last release go under Unreleased and become the release notes.
 
 ## Unreleased
 
+- MarketKeeper now shows in data broker bars, such as EllesmereUI DataBars. Click it for the window, right-click it for the options.
 - With LimoUI installed, MarketKeeper's settings are a page in the LimoUI window, and the cog and the minimap button's right click open it. Without LimoUI nothing changes.
 
 ## 1.0.0 (2026-12-27)

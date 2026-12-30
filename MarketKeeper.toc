@@ -12,6 +12,9 @@
 ## X-Curse-Project-ID: 1907461
 ## X-Wago-ID: kGrn97Gy
 
+Libs\LibStub.lua
+Libs\CallbackHandler-1.0.lua
+Libs\LibDataBroker-1.1.lua
 MarketKeeper.lua
 Skin.lua
 Dock.lua
@@ -19,3 +22,4 @@ Window.lua
 Utils\LimoUINews.lua
 Utils\ReleaseNotes.lua
 Minimap.lua
+Broker.lua

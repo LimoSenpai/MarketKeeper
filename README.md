@@ -23,6 +23,8 @@ The addon learns favorites when you star or unstar them through the native Aucti
 
 With the LimoUI addon installed, MarketKeeper's settings are a page in its window. LimoUI is not needed.
 
+MarketKeeper also has an entry for data broker bars, such as EllesmereUI DataBars.
+
 ## Look
 
 With EllesmereUI installed, the windows use its look through its public skinning API. Turn off **Match EllesmereUI** in the options for the game's standard look, which is also used without EllesmereUI.
