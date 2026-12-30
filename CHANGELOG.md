@@ -4,6 +4,8 @@ Changes since the last release go under Unreleased and become the release notes.
 
 ## Unreleased
 
+- MarketKeeper now remembers the lowest Auction House price of the items you see there, so that other addons can value your loot. It keeps them per realm.
+
 ## 1.0.0 (2026-12-27)
 
 - Stars are set only once the game has loaded the item, so syncing no longer depends on the window having been open.

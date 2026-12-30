@@ -19,3 +19,4 @@ Window.lua
 Utils\LimoUINews.lua
 Utils\ReleaseNotes.lua
 Minimap.lua
+Prices.lua
