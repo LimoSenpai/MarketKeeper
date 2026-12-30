@@ -4,9 +4,18 @@ Changes since the last release go under Unreleased and become the release notes.
 
 ## Unreleased
 
-- MarketKeeper now shows in data broker bars, such as EllesmereUI DataBars. Click it for the window, right-click it for the options.
-- With LimoUI installed, MarketKeeper's settings are a page in the LimoUI window, and the cog and the minimap button's right click open it. Without LimoUI nothing changes.
-- MarketKeeper now remembers the lowest Auction House price of the items you see there, so that other addons can value your loot. It keeps them per realm.
+## 1.1.1 (2026-12-30)
+
+- Price tracking: follow the price of items you choose, with a price history. Add one with "Track price" on its Auction House page, or drag it onto the new Tracked tab. The list is shared by all your characters; history is kept per realm.
+- Price alerts: set "Alert below" on a tracked item to get a chat message and a sound when it is cheaper. You can turn alerts off in the options.
+- "Check prices" looks up your tracked items at the Auction House.
+- "Make shopping list" puts your tracked items in an Auctionator list called "MarketKeeper" (needs Auctionator).
+- The docked view at the Auction House has the Tracked tab too.
+- Optional: also track your starred favorites.
+- With LimoUI installed, MarketKeeper's settings are a page in the LimoUI window.
+- MarketKeeper now shows in data broker bars, such as EllesmereUI DataBars.
+- MarketKeeper remembers the lowest price of items you see at the Auction House, so other addons can use it.
+- LimoUI is a separate addon. It's on Wago first, and the CurseForge version will follow later when the review process is done.
 
 ## 1.0.0 (2026-12-27)
 
