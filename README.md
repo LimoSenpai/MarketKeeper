@@ -25,6 +25,10 @@ With the LimoUI addon installed, MarketKeeper's settings are a page in its windo
 
 MarketKeeper also has an entry for data broker bars, such as EllesmereUI DataBars.
 
+## Price tracking
+
+On the **Tracked** tab of `/marketkeeper`, follow the price of items you choose. Add one with **Track price** on its page at the Auction House, or drag it onto the tab. Set **Tell me below** to get a message when it is cheaper. Prices update only while you are at the Auction House; **Check prices** looks up all tracked items at once.
+
 ## Prices
 
 MarketKeeper notes the lowest Auction House price of every item you see there: search results, the auctions of a single item, and full scans that another addon starts. Prices are kept per realm, and caged pets are left out.

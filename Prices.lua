@@ -1,5 +1,7 @@
 -- The Auction House prices the player has seen, for other addons:
 -- copper, seenAt = MarketKeeper.GetPrice(itemID)
+local _, ns = ...
+
 local PET_CAGE = 82800 -- Every caged pet shares this item, so it has no price of its own
 local ANY = "0:0" -- Commodities and full scans know nothing about item levels
 local FRESH = 24 * 60 * 60
@@ -53,6 +55,7 @@ local function Record(itemID, variant, price, onlyLower)
 		end
 	end
 	prices[itemID] = variants
+	ns.OnPrice(itemID)
 end
 
 -- The lowest price of an item in copper and when it was seen, or nil if unknown.
@@ -119,6 +122,11 @@ local function FinishScan()
 		for itemID, price in pairs(scan.lowest) do
 			-- A full scan covers every item level, so it replaces what was there.
 			prices[itemID] = { [ANY] = { price, now } }
+		end
+		for itemID in pairs(ns.TrackedItems()) do
+			if scan.lowest[itemID] then
+				ns.OnPrice(itemID)
+			end
 		end
 	end
 	scannedAt = GetServerTime()

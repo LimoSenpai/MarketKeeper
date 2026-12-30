@@ -320,6 +320,7 @@ end
 -- What the window needs
 
 ns.FromKey = FromKey
+ns.UpdateStatus = UpdateStatus
 ns.IsAuctionHouseOpen = IsAuctionHouseOpen
 ns.SyncManually = SyncManually
 ns.CaptureCurrentResults = CaptureCurrentResults
@@ -447,6 +448,7 @@ local function InstallAuctionHouseHooks()
 		end)
 		AuctionHouseFrame:HookScript("OnHide", ns.OnAuctionHouseClosed)
 		ns.AddDockButton()
+		ns.AddTrackButtons()
 	end
 end
 
@@ -473,6 +475,10 @@ eventFrame:SetScript("OnEvent", function(_, event, ...)
 				db.enabled = true
 			end
 
+			db.tracked = db.tracked or {} -- Item IDs whose price is tracked
+			db.alerts = db.alerts or {} -- Per item ID, the price to be told about, in copper
+			db.history = db.history or {} -- Per realm and item ID, a price for each day
+			db.graphRange = db.graphRange or 14
 			if db.dockButton == nil then
 				db.dockButton = true
 			end

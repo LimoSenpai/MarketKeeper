@@ -19,6 +19,8 @@ MarketKeeper.lua
 Skin.lua
 Dock.lua
 Window.lua
+Tracker.lua
+TrackPanel.lua
 Utils\LimoUINews.lua
 Utils\ReleaseNotes.lua
 Minimap.lua
