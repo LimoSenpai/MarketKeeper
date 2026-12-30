@@ -126,7 +126,7 @@ end
 -- Once per price: again only when it gets cheaper, or went back up in between
 local function Alert(itemID, price)
 	local below = ns.db.alerts[itemID]
-	if not below or price >= below then
+	if not ns.db.priceAlerts or not below or price >= below then
 		alerted[itemID] = nil
 		return
 	end

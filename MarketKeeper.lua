@@ -479,6 +479,9 @@ eventFrame:SetScript("OnEvent", function(_, event, ...)
 			db.alerts = db.alerts or {} -- Per item ID, the price to be told about, in copper
 			db.history = db.history or {} -- Per realm and item ID, a price for each day
 			db.graphRange = db.graphRange or 14
+			if db.priceAlerts == nil then
+				db.priceAlerts = true
+			end
 			if db.dockButton == nil then
 				db.dockButton = true
 			end

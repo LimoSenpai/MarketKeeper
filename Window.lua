@@ -515,9 +515,21 @@ local TRACK = {
 	end,
 }
 
-local pageOptions = { DOCK, MINIMAP, TRACK, PURGE, NEWS }
+local ALERTS = {
+	type = "switch",
+	name = "Price alerts",
+	tooltip = "A chat message and a sound when a tracked item is cheaper than the price you set.",
+	get = function()
+		return ns.db.priceAlerts
+	end,
+	set = function(on)
+		ns.db.priceAlerts = on
+	end,
+}
+
+local pageOptions = { DOCK, MINIMAP, TRACK, ALERTS, PURGE, NEWS }
 if EllesmereUI then
-	table.insert(pageOptions, 4, MATCH)
+	table.insert(pageOptions, 5, MATCH)
 end
 
 -- LimoUI reads this when it opens the page. It needs nothing from LimoUI itself.
@@ -553,6 +565,7 @@ local function BuildOptions()
 	options.dock = Add(DOCK)
 	options.minimap = Add(MINIMAP)
 	options.track = Add(TRACK)
+	options.alerts = Add(ALERTS)
 	if ns.hasEllesmereUI then
 		options.match = Add(MATCH, ns.SetMatchEllesmereUI)
 	end
