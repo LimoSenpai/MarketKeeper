@@ -1,12 +1,9 @@
 # Changelog
 
-Changes since the last release go under the next version number and become the release notes.
+Changes since the last release go under Unreleased and become the release notes.
 
-## 1.1.0 (not released yet)
+## Unreleased
 
-- New **Tracked** tab: follow the Auction House price of items you choose, with a graph of the last 7, 14 or 30 days. Add an item with **Track price** on its page at the Auction House, or drag it onto the tab. An option also tracks your starred favorites.
-- Price alerts: set a price for a tracked item and get a chat message and a sound when it is cheaper. The options can turn the alerts off.
-- **Check prices** looks up all tracked items at once while you are at the Auction House.
 - MarketKeeper now shows in data broker bars, such as EllesmereUI DataBars. Click it for the window, right-click it for the options.
 - With LimoUI installed, MarketKeeper's settings are a page in the LimoUI window, and the cog and the minimap button's right click open it. Without LimoUI nothing changes.
 - MarketKeeper now remembers the lowest Auction House price of the items you see there, so that other addons can value your loot. It keeps them per realm.
