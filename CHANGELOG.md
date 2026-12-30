@@ -4,6 +4,8 @@ Changes since the last release go under Unreleased and become the release notes.
 
 ## Unreleased
 
+- With LimoUI installed, MarketKeeper's settings are a page in the LimoUI window, and the cog and the minimap button's right click open it. Without LimoUI nothing changes.
+
 ## 1.0.0 (2026-12-27)
 
 - Stars are set only once the game has loaded the item, so syncing no longer depends on the window having been open.

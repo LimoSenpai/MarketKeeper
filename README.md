@@ -21,6 +21,8 @@ The addon learns favorites when you star or unstar them through the native Aucti
 
 **Remove all** only includes favorites already tracked in the shared list, plus favorites visible in current results at the time of confirmation. Since the Auction House does not expose a complete favorites list to addons, favorites the addon has not captured cannot be removed remotely.
 
+With the LimoUI addon installed, MarketKeeper's settings are a page in its window. LimoUI is not needed.
+
 ## Look
 
 With EllesmereUI installed, the windows use its look through its public skinning API. Turn off **Match EllesmereUI** in the options for the game's standard look, which is also used without EllesmereUI.
