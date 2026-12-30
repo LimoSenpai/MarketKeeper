@@ -25,6 +25,20 @@ With the LimoUI addon installed, MarketKeeper's settings are a page in its windo
 
 MarketKeeper also has an entry for data broker bars, such as EllesmereUI DataBars.
 
+## Prices
+
+MarketKeeper notes the lowest Auction House price of every item you see there: search results, the auctions of a single item, and full scans that another addon starts. Prices are kept per realm, and caged pets are left out.
+
+Other addons can read them:
+
+```lua
+if MarketKeeper and MarketKeeper.GetPrice then
+	local copper, seenAt = MarketKeeper.GetPrice(itemID) -- nil if the price is unknown
+end
+```
+
+`seenAt` is the server time at which the price was seen. For gear with several item levels, it is the cheapest one.
+
 ## Look
 
 With EllesmereUI installed, the windows use its look through its public skinning API. Turn off **Match EllesmereUI** in the options for the game's standard look, which is also used without EllesmereUI.

@@ -6,6 +6,7 @@ Changes since the last release go under Unreleased and become the release notes.
 
 - MarketKeeper now shows in data broker bars, such as EllesmereUI DataBars. Click it for the window, right-click it for the options.
 - With LimoUI installed, MarketKeeper's settings are a page in the LimoUI window, and the cog and the minimap button's right click open it. Without LimoUI nothing changes.
+- MarketKeeper now remembers the lowest Auction House price of the items you see there, so that other addons can value your loot. It keeps them per realm.
 
 ## 1.0.0 (2026-12-27)
 
