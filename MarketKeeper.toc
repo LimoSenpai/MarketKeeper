@@ -3,7 +3,7 @@
 ## IconTexture: Interface\AddOns\MarketKeeper\icon.tga
 ## Notes: Shares Blizzard Auction House favorites across characters on this WoW account.
 ## Author: LimoSenpai
-## Version: 1.0.0
+## Version: 1.1.0
 ## Category: LimoUI Suit
 ## Category-enUS: LimoUI Suit
 # The variable keeps its old name so that existing settings still load

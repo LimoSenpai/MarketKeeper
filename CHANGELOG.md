@@ -1,8 +1,8 @@
 # Changelog
 
-Changes since the last release go under Unreleased and become the release notes.
+Changes since the last release go under the next version number and become the release notes.
 
-## Unreleased
+## 1.1.0 (not released yet)
 
 - New **Tracked** tab: follow the Auction House price of items you choose, with a graph of the last 7, 14 or 30 days. Add an item with **Track price** on its page at the Auction House, or drag it onto the tab. An option also tracks your starred favorites.
 - Price alerts: set a price for a tracked item and get a chat message and a sound when it is cheaper. The options can turn the alerts off.
